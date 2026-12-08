@@ -15,9 +15,9 @@ ESP32-S3/C3 侦测终端标准物模型（TSL v1.0）MQTT 联调模拟器（零�
   - 服务回执 ：sys/{pk}/{dk}/thing/service/{serviceId}/reply
 
 使用示例：
-  python3 tools/device_simulator.py                  # 持续上报（默认演示设备 866123456789012）
-  python3 tools/device_simulator.py --count 2        # 上报 2 轮后退出
-  python3 tools/device_simulator.py --count 1 --send-fault
+  python3 simulators/python/device_simulator.py                  # 持续上报（默认演示设备 866123456789012）
+  python3 simulators/python/device_simulator.py --count 2        # 上报 2 轮后退出
+  python3 simulators/python/device_simulator.py --count 1 --send-fault
 """
 
 from __future__ import annotations

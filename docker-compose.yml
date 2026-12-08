@@ -64,7 +64,7 @@ services:
 
   iot-backend:
     build:
-      context: .
+      context: ./iot-backend
       dockerfile: Dockerfile
     container_name: iot-backend
     profiles: ["app"]

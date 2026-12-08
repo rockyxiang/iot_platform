@@ -2,9 +2,9 @@
 
 本文档说明设备侧手写 MQTT 3.1.1 握手时 `CONNECT` 报文及 `payload` 的二进制编码格式，对应仓库中的模拟器实现：
 
-- Python 版：[device_simulator.py](../tools/device_simulator.py#L93-L118)（`StdlibMqttClient.connect`，原生 Socket 组装二进制帧）
-- C 语言（ESP-IDF `esp_mqtt`）版：[device_simulator.c](../tools/c/device_simulator.c)（`device_simulator_start` 通过 `esp_mqtt_client_init` 自动封包）
-- 服务端鉴权回调：[MqttWebhookController.java](../src/main/java/com/iot/platform/mqtt/MqttWebhookController.java#L47-L73)
+- Python 版：[device_simulator.py](../../simulators/python/device_simulator.py#L93-L118)（`StdlibMqttClient.connect`，原生 Socket 组装二进制帧）
+- C 语言（ESP-IDF `esp_mqtt`）版：[device_simulator.c](../../simulators/c/device_simulator.c)（`device_simulator_start` 通过 `esp_mqtt_client_init` 自动封包）
+- 服务端鉴权回调：[MqttWebhookController.java](../../iot-backend/src/main/java/com/iot/platform/mqtt/MqttWebhookController.java#L47-L73)
 
 平台采用**一机一密**接入规范：
 
@@ -145,7 +145,7 @@ payload =
 | 4 | `username` | 24 | 26 | `00 18` | `esp32_rid_detector&10001` |
 | 5 | `password` | 8 | 10 | `00 08` | `12345678` |
 
-> 注：`device_simulator.py` 使用 `json.dumps({"online": False, "reason": "lwt"})`，冒号与逗号后带空格（34 字节）；[device_simulator.c](../tools/c/device_simulator.c) 中 `WILL_PAYLOAD` 使用紧凑 JSON `{"online":false,"reason":"lwt"}`（32 字节），两者均为合法 JSON。
+> 注：`device_simulator.py` 使用 `json.dumps({"online": False, "reason": "lwt"})`，冒号与逗号后带空格（34 字节）；[device_simulator.c](../../simulators/c/device_simulator.c) 中 `WILL_PAYLOAD` 使用紧凑 JSON `{"online":false,"reason":"lwt"}`（32 字节），两者均为合法 JSON。
 
 ### 4.2 原始字节形式与纯明文顺序
 
@@ -233,7 +233,7 @@ VerneMQ 处理连接后返回固定 4 字节 `CONNACK`：
 
 ## 6. VerneMQ 鉴权 Webhook 映射
 
-VerneMQ 收到 `CONNECT` 并解出 `payload` 后，会调用后端 `/internal/mqtt/auth/register`（见 [MqttWebhookController.java](../src/main/java/com/iot/platform/mqtt/MqttWebhookController.java#L47-L73)），请求 JSON 中的核心鉴权字段对应如下：
+VerneMQ 收到 `CONNECT` 并解出 `payload` 后，会调用后端 `/internal/mqtt/auth/register`（见 [MqttWebhookController.java](../../iot-backend/src/main/java/com/iot/platform/mqtt/MqttWebhookController.java#L47-L73)），请求 JSON 中的核心鉴权字段对应如下：
 
 ```json
 {

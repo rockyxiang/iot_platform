@@ -4,7 +4,7 @@ edge-gateway/target/
 iot-console/dist/
 iot-console/node_modules/
 *.tsbuildinfo
-tools/c/bin/
+simulators/c/bin/
 
 # IDE & OS
 .DS_Store
