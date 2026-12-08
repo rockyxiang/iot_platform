@@ -1,0 +1,18 @@
+# Build outputs
+target/
+edge-gateway/target/
+iot-console/dist/
+iot-console/node_modules/
+*.tsbuildinfo
+tools/c/bin/
+
+# IDE & OS
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Logs & local env
+*.log
+.env
+.env.local

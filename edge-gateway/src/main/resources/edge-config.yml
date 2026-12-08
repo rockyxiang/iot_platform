@@ -1,0 +1,19 @@
+# 边缘计算网关配置文件
+gateway:
+  productKey: edge_gateway_box
+  deviceKey: gw-site-01
+  deviceSecret: gw_secret_123
+
+cloud:
+  mqttHost: 127.0.0.1
+  mqttPort: 51883
+  # Webhook 使用上方 gateway 的设备身份和密钥。
+
+# 现场局域网挂载的子设备（由边缘网关负责南向 TCP 8888/8889 对接与协议解码）
+subDevices:
+  - productKey: esp32_rid_detector
+    deviceKey: "866123456789012"
+    driver: esp32_tcp
+    host: 127.0.0.1
+    dataPort: 8888
+    controlPort: 8889

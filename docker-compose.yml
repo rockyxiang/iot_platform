@@ -1,0 +1,109 @@
+services:
+  vernemq:
+    image: vernemq/vernemq:2.0.1
+    container_name: iot-vernemq
+    restart: unless-stopped
+    ports:
+      - "51883:1883"   # MQTT (局域网/开发)
+      - "8883:8883"   # MQTTS (生产建议配 TLS)
+      - "8888:8888"   # Prometheus metrics
+    environment:
+      DOCKER_VERNEMQ_ACCEPT_EULA: "yes"
+      DOCKER_VERNEMQ_ALLOW_ANONYMOUS: "off"
+      DOCKER_VERNEMQ_SHARED_SUBSCRIPTION_POLICY: "random"
+      # 启用 Webhook 插件对接 Java 后端鉴权与离线事件
+      # 本地 IDE 调试后端时用 host.docker.internal:8080；容器化部署时改为 iot-backend:8080
+      DOCKER_VERNEMQ_PLUGINS__VMQ_PASSWD: "off"
+      DOCKER_VERNEMQ_PLUGINS__VMQ_ACL: "off"
+      DOCKER_VERNEMQ_PLUGINS__VMQ_WEBHOOKS: "on"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__REG__HOOK: "auth_on_register"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__REG__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/auth/register"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__REG5__HOOK: "auth_on_register_m5"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__REG5__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/auth/register"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__PUB__HOOK: "auth_on_publish"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__PUB__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/auth/publish"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__PUB5__HOOK: "auth_on_publish_m5"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__PUB5__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/auth/publish"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__SUB__HOOK: "auth_on_subscribe"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__SUB__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/auth/subscribe"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__SUB5__HOOK: "auth_on_subscribe_m5"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__SUB5__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/auth/subscribe"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__OFF__HOOK: "on_client_offline"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__OFF__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/event/offline"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__GONE__HOOK: "on_client_gone"
+      DOCKER_VERNEMQ_VMQ_WEBHOOKS__GONE__ENDPOINT: "${WEBHOOK_BASE_URL:-http://iot-backend:8080}/internal/mqtt/event/offline"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  postgres:
+    image: timescale/timescaledb-ha:pg16
+    container_name: iot-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_HOST_PORT:-15432}:5432"
+    environment:
+      POSTGRES_DB: iot_platform
+      POSTGRES_USER: iot_user
+      POSTGRES_PASSWORD: iot_password
+    volumes:
+      - pg_data:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iot_user -d iot_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: iot-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  iot-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iot-backend
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      vernemq:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/iot_platform
+      SPRING_DATASOURCE_USERNAME: iot_user
+      SPRING_DATASOURCE_PASSWORD: iot_password
+      SPRING_DATA_REDIS_HOST: redis
+      IOT_MQTT_HOST: ${IOT_MQTT_HOST:-vernemq}
+      IOT_MQTT_PORT: "${IOT_MQTT_PORT:-1883}"
+
+  iot-console:
+    build:
+      context: ./iot-console
+      dockerfile: Dockerfile
+    container_name: iot-console
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      - iot-backend
+    ports:
+      - "3000:80"
+
+volumes:
+  pg_data:
+  redis_data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.198.0.0/24

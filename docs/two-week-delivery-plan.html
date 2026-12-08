@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>低空无人机 RID 侦测系统 · 两周交付计划</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --p1: #0284c7;
+      --p1-soft: #e0f2fe;
+      --p2: #4f46e5;
+      --p2-soft: #e0e7ff;
+      --p3: #059669;
+      --p3-soft: #d1fae5;
+      --m: #d97706;
+      --m-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: 56px;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a5f 100%);
+      color: #f8fafc;
+      padding: 32px 24px 28px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .hero-badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 500;
+    }
+    .hero h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 6px; }
+    .hero p { font-size: 14px; color: #cbd5e1; max-width: 720px; }
+    .hero-actions { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.16); }
+    .btn-primary { background: #0284c7; border-color: #0284c7; }
+    .btn-primary:hover { background: #0369a1; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: -18px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 24px; font-weight: 700; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .progress-bar {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Section */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .section-desc { font-size: 13px; color: var(--muted); }
+
+    /* Pipeline */
+    .pipeline {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .pipe-card {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .pipe-card.p1 { border-top: 3px solid var(--p1); }
+    .pipe-card.p2 { border-top: 3px solid var(--p2); }
+    .pipe-card.p3 { border-top: 3px solid var(--p3); }
+    .pipe-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .p1 .pipe-tag { background: var(--p1-soft); color: var(--p1); }
+    .p2 .pipe-tag { background: var(--p2-soft); color: var(--p2); }
+    .p3 .pipe-tag { background: var(--p3-soft); color: var(--p3); }
+    .pipe-card h3 { font-size: 15px; margin-bottom: 6px; }
+    .pipe-card ul { padding-left: 16px; font-size: 12.5px; color: #334155; }
+    .pipe-card li { margin-bottom: 3px; }
+    .pipe-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Gantt */
+    .gantt-wrap { overflow-x: auto; }
+    .gantt {
+      min-width: 960px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .gantt-header, .gantt-row {
+      display: grid;
+      grid-template-columns: 240px repeat(14, 1fr);
+      align-items: center;
+    }
+    .gantt-weeks {
+      display: grid;
+      grid-template-columns: 240px 7fr 7fr;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .gantt-weeks > div { padding: 7px 12px; border-right: 1px solid rgba(255,255,255,0.12); text-align: center; }
+    .gantt-weeks > div:first-child { text-align: left; }
+    .gantt-header {
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: #475569;
+      font-weight: 600;
+    }
+    .gantt-header > div {
+      padding: 6px 2px;
+      text-align: center;
+      border-right: 1px solid #e2e8f0;
+    }
+    .gantt-header > div:first-child { text-align: left; padding-left: 12px; }
+    .gantt-header .wknd { background: #e2e8f0; color: #64748b; }
+    .gantt-row {
+      border-bottom: 1px solid #f1f5f9;
+      min-height: 38px;
+      font-size: 12.5px;
+      position: relative;
+    }
+    .gantt-row:last-child { border-bottom: none; }
+    .gantt-row:hover { background: #f8fafc; }
+    .gantt-label {
+      padding: 6px 12px;
+      font-weight: 500;
+      border-right: 1px solid #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .gantt-cells {
+      grid-column: 2 / span 14;
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      position: relative;
+      height: 38px;
+    }
+    .gantt-cell { border-right: 1px dashed #f1f5f9; height: 100%; }
+    .gantt-cell.wknd { background: rgba(241, 245, 249, 0.65); }
+    .gantt-bar {
+      position: absolute;
+      top: 7px;
+      height: 24px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    }
+    .bar-p1 { background: linear-gradient(90deg, #0284c7, #0ea5e9); }
+    .bar-p2 { background: linear-gradient(90deg, #4f46e5, #6366f1); }
+    .bar-p3 { background: linear-gradient(90deg, #059669, #10b981); }
+    .bar-m  { background: linear-gradient(90deg, #d97706, #f59e0b); }
+
+    /* Milestones */
+    .milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .ms-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--m);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fffbeb;
+    }
+    .ms-date { font-size: 12px; font-weight: 700; color: #b45309; }
+    .ms-title { font-size: 14px; font-weight: 700; margin: 2px 0 4px; color: #0f172a; }
+    .ms-desc { font-size: 12.5px; color: #475569; }
+
+    /* Filter Tabs */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab:hover { border-color: #94a3b8; }
+    .tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    /* Phase Progress Pills */
+    .phase-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pb-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #f8fafc;
+    }
+    .pb-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
+
+    /* Task Table */
+    .task-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .task-table th {
+      text-align: left;
+      padding: 10px 10px;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .task-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+    .task-table tr:hover td { background: #f8fafc; }
+    .task-table tr.done td { opacity: 0.58; }
+    .task-table tr.done .task-name { text-decoration: line-through; }
+    .chk { width: 17px; height: 17px; cursor: pointer; accent-color: #059669; margin-top: 2px; }
+    .task-id { font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 600; color: #475569; }
+    .task-name { font-weight: 600; color: var(--text); margin-bottom: 2px; }
+    .task-detail { font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill-p1 { background: var(--p1-soft); color: var(--p1); }
+    .pill-p2 { background: var(--p2-soft); color: var(--p2); }
+    .pill-p3 { background: var(--p3-soft); color: var(--p3); }
+    .pill-done { background: #dcfce7; color: #15803d; }
+    .pill-todo { background: #f1f5f9; color: #475569; }
+    .pill-wip { background: #fef3c7; color: #b45309; }
+    .role-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    /* Risk Table */
+    .risk-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .risk-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #fff;
+    }
+    .risk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .risk-title { font-size: 14px; font-weight: 700; }
+    .risk-level { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .lv-high { background: var(--danger-soft); color: var(--danger); }
+    .lv-mid { background: var(--m-soft); color: #b45309; }
+    .risk-body { font-size: 12.5px; color: #475569; }
+    .risk-body b { color: #0f172a; }
+
+    @media (max-width: 900px) {
+      .kpi-grid, .milestone-grid, .phase-bars, .risk-grid { grid-template-columns: 1fr; }
+      .pipeline { grid-template-columns: 1fr; }
+      .pipe-arrow { transform: rotate(90deg); }
+    }
+    @media print {
+      body { background: #fff; }
+      .hero-actions, .tabs { display: none !important; }
+      .section, .kpi-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <div class="badge-row">
+            <span class="hero-badge">周期：2026-11-30 ~ 2026-12-13（14 天）</span>
+            <span class="hero-badge">三段式并行交付</span>
+            <span class="hero-badge">ESP32 直连 MQTT · IoT PaaS · 低空业务大屏</span>
+          </div>
+          <h1>低空无人机 RID 侦测与安全监管平台 · 两周交付计划</h1>
+          <p>按「第一段：RID 硬件直连 MQTT」→「第二段：IoT 平台侧联调加固」→「第三段：RID 业务系统展示侧落地」分阶段推进，阶段间通过标准 TSL 协议与 Redis Stream 解耦并行，确保 14 天内完成端到端上线交付。</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn" onclick="resetProgress()">重置勾选</button>
+          <button class="btn btn-primary" onclick="window.print()">打印 / 导出 PDF</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">计划总周期</div>
+        <div class="kpi-value">14 天</div>
+        <div class="kpi-sub">Week 1 (11/30-12/06) · Week 2 (12/07-12/13)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">核心里程碑</div>
+        <div class="kpi-value">3 个</div>
+        <div class="kpi-sub">M1 D4 硬件入云 · M2 D7 底座冻结 · M3 D14 交付</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">总任务数 / 已完成</div>
+        <div class="kpi-value"><span id="kpiDone">0</span> / <span id="kpiTotal">0</span></div>
+        <div class="kpi-sub">勾选下方任务自动保存进度到本地</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">整体完成度</div>
+        <div class="kpi-value"><span id="kpiPct">0%</span></div>
+        <div class="progress-bar"><div id="kpiFill" class="progress-fill" style="width:0%"></div></div>
+      </div>
+    </section>
+
+    <!-- 3-Stage Architecture -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">三段式架构边界与解耦契约</div>
+          <div class="section-desc">三段之间只依赖清晰协议契约，允许固件、底座与业务大屏高度并行开发</div>
+        </div>
+      </div>
+      <div class="pipeline">
+        <div class="pipe-card p1">
+          <span class="pipe-tag">第一段 · D1 ~ D4</span>
+          <h3>RID 硬件直连 MQTT 侧</h3>
+          <ul>
+            <li>ESP32-S3/C3 直接连 VerneMQ（1883 / 8883）</li>
+            <li>一机一密鉴权（<code>pk&dk</code> + <code>secret</code>）与 LWT 遗嘱</li>
+            <li>GPS 过滤 <code>fixq=0</code> 后发 <code>property/post</code></li>
+            <li>RID 区分新旧国标发 <code>event/rid_detected/post</code></li>
+            <li>订阅 <code>service/+/invoke</code> 并返回 <code>/reply</code></li>
+          </ul>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-card p2">
+          <span class="pipe-tag">第二段 · D3 ~ D7</span>
+          <h3>IoT 平台侧（底座 + 控制台）</h3>
+          <ul>
+            <li>VerneMQ Webhook 鉴权与跨设备 ACL 隔离</li>
+            <li>产品 <code>DIRECT</code> 直连化 + GPS <code>specs</code> 物模型</li>
+            <li>TimescaleDB 超表落库 + 设备影子实时更新</li>
+            <li>同步指令下发（<code>req_id</code> + 超时审计）</li>
+            <li>规则引擎将干净数据流写入 Redis Stream</li>
+          </ul>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-card p3">
+          <span class="pipe-tag">第三段 · D6 ~ D14</span>
+          <h3>RID 业务系统展示侧（低空 SaaS）</h3>
+          <ul>
+            <li>独立业务后端消费 Redis Stream Consumer Group</li>
+            <li>多基站目标融合去重 + 实时架次会话管理</li>
+            <li>圆形/多边形电子围栏 + 限高 + 告警防风暴</li>
+            <li>WebSocket 推送 + 战术底图 / 高德地图双引擎</li>
+            <li>历史轨迹回放 + 反向调用 IoT 平台远程控参</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gantt Chart -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">两周排期甘特图（2026-11-30 ~ 2026-12-13）</div>
+          <div class="section-desc">通过 D3-D4 与 D6-D7 两处重叠窗口实现无缝联调，D13-D14 留足全链路压测与上线缓冲</div>
+        </div>
+      </div>
+      <div class="gantt-wrap">
+        <div class="gantt" id="ganttChart"></div>
+      </div>
+
+      <div class="milestone-grid">
+        <div class="ms-card">
+          <div class="ms-date">M1 · Day 4（12-03 周四）</div>
+          <div class="ms-title">硬件直连 MQTT 闭环验收</div>
+          <div class="ms-desc">真机（及直连模拟器）通过一机一密连入 VerneMQ，GPS/RID 稳定上报、断电离线告警、远程 <code>set_gps</code> 下发 3s 内回执。</div>
+        </div>
+        <div class="ms-card">
+          <div class="ms-date">M2 · Day 7（12-06 周日）</div>
+          <div class="ms-title">IoT 平台侧联调冻结</div>
+          <div class="ms-desc">多租户/RBAC、时序入库、设备影子、控制台管理与 Redis Stream 转发（含 <code>MAXLEN</code> 裁剪）全部稳定，向业务侧提供稳定数据流。</div>
+        </div>
+        <div class="ms-card">
+          <div class="ms-date">M3 · Day 14（12-13 周日）</div>
+          <div class="ms-title">全链路交付与正式上线</div>
+          <div class="ms-desc">低空监管大屏（战术+高德双底图）、电子围栏绘制、告警处置、轨迹回放与 Docker Compose 一键编排全部验收通过。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Task Checklist -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">分阶段任务清单与验收标准</div>
+          <div class="section-desc">可直接勾选跟踪每日进度（已预标记当前仓库中已实现的基础模块）</div>
+        </div>
+        <div class="tabs" id="phaseTabs">
+          <button class="tab active" data-phase="all">全部任务</button>
+          <button class="tab" data-phase="p1">第一段：RID 硬件直连 MQTT</button>
+          <button class="tab" data-phase="p2">第二段：IoT 平台侧</button>
+          <button class="tab" data-phase="p3">第三段：RID 业务展示侧</button>
+        </div>
+      </div>
+
+      <div class="phase-bars">
+        <div class="pb-item">
+          <div class="pb-top"><span style="color:var(--p1)">第一段 · 硬件直连 MQTT</span><span id="pb1Text">0%</span></div>
+          <div class="progress-bar"><div id="pb1Fill" class="progress-fill" style="width:0%;background:var(--p1)"></div></div>
+        </div>
+        <div class="pb-item">
+          <div class="pb-top"><span style="color:var(--p2)">第二段 · IoT 平台侧</span><span id="pb2Text">0%</span></div>
+          <div class="progress-bar"><div id="pb2Fill" class="progress-fill" style="width:0%;background:var(--p2)"></div></div>
+        </div>
+        <div class="pb-item">
+          <div class="pb-top"><span style="color:var(--p3)">第三段 · RID 业务展示侧</span><span id="pb3Text">0%</span></div>
+          <div class="progress-bar"><div id="pb3Fill" class="progress-fill" style="width:0%;background:var(--p3)"></div></div>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="task-table">
+          <thead>
+            <tr>
+              <th style="width:36px;">完成</th>
+              <th style="width:62px;">编号</th>
+              <th style="width:92px;">所属阶段</th>
+              <th>任务内容与关键点</th>
+              <th style="width:86px;">角色</th>
+              <th style="width:84px;">排期</th>
+              <th style="width:90px;">当前基础</th>
+              <th style="width:240px;">验收标准</th>
+            </tr>
+          </thead>
+          <tbody id="taskBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Risks -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">关键风险点与应对预案</div>
+          <div class="section-desc">提前锁定 4 个最容易拖延两周周期的技术卡点</div>
+        </div>
+      </div>
+      <div class="risk-grid">
+        <div class="risk-card">
+          <div class="risk-head">
+            <span class="risk-title">1. 固件报文格式是否支持标准 TSL</span>
+            <span class="risk-level lv-high">高优先级 · D1 拍板</span>
+          </div>
+          <div class="risk-body">
+            <b>风险：</b>若 ESP32 固件已写死只能发原始 <code>{SN, gps/rid}</code> JSON，无法按标准 TSL 封装，会导致云端解码失败。<br/>
+            <b>应对：</b>Day 1 立刻确认；优先在固件端按标准 TSL 上报，若固件不可改，则在 IoT 平台侧 0.5 天内补一个可选的「直连原始报文适配解码器」。
+          </div>
+        </div>
+        <div class="risk-card">
+          <div class="risk-head">
+            <span class="risk-title">2. 4G 弱网断连与 SN 为空兜底</span>
+            <span class="risk-level lv-mid">中风险 · 端侧处理</span>
+          </div>
+          <div class="risk-body">
+            <b>风险：</b>ESP32 刚上电时 4G 模组 IMEI 未就绪导致 <code>SN=""</code>，或基站抖动造成频繁上下线。<br/>
+            <b>应对：</b>使用烧录的唯一 <code>deviceKey</code>（如芯片 MAC）作为 MQTT 身份，<code>SN</code> 仅作扩展属性；配置 60s KeepAlive + 指数退避重连 + LWT 遗嘱。
+          </div>
+        </div>
+        <div class="risk-card">
+          <div class="risk-head">
+            <span class="risk-title">3. 多基站重复捕获与告警风暴</span>
+            <span class="risk-level lv-mid">中风险 · 业务侧处理</span>
+          </div>
+          <div class="risk-body">
+            <b>风险：</b>一架无人机在 3 个基站重叠区飞行，每秒可能上报 10+ 条 RID，若不做融合会导致大屏重影与告警刷屏。<br/>
+            <b>应对：</b>业务侧按 <code>drone_key</code> + 1s 窗口取最高 RSSI 融合；异常告警按「单架次 + 规则 ID」去重，只生成 1 条待处置告警工单。
+          </div>
+        </div>
+        <div class="risk-card">
+          <div class="risk-head">
+            <span class="risk-title">4. 高德地图坐标系偏移与离线降级</span>
+            <span class="risk-level lv-mid">低风险 · 已验证方案</span>
+          </div>
+          <div class="risk-body">
+            <b>风险：</b>GPS 与电子围栏均为 WGS-84，直接叠加高德地图会出现 300~500m 偏移；内网环境无法访问高德瓦片。<br/>
+            <b>应对：</b>复用原型已验证的 <code>wgs84ToGcj02</code> 纠偏算法与「战术底图 / 高德地图」双引擎切换，内网自动回退离线 2D 战术雷达底图。
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DAYS = [
+      { d: 1,  label: '11/30', wk: '一', wknd: false },
+      { d: 2,  label: '12/01', wk: '二', wknd: false },
+      { d: 3,  label: '12/02', wk: '三', wknd: false },
+      { d: 4,  label: '12/03', wk: '四', wknd: false },
+      { d: 5,  label: '12/04', wk: '五', wknd: false },
+      { d: 6,  label: '12/05', wk: '六', wknd: true  },
+      { d: 7,  label: '12/06', wk: '日', wknd: true  },
+      { d: 8,  label: '12/07', wk: '一', wknd: false },
+      { d: 9,  label: '12/08', wk: '二', wknd: false },
+      { d: 10, label: '12/09', wk: '三', wknd: false },
+      { d: 11, label: '12/10', wk: '四', wknd: false },
+      { d: 12, label: '12/11', wk: '五', wknd: false },
+      { d: 13, label: '12/12', wk: '六', wknd: true  },
+      { d: 14, label: '12/13', wk: '日', wknd: true  }
+    ];
+
+    const GANTT_ITEMS = [
+      { name: '1.1 协议冻结 & 直连模拟器开发', phase: 'p1', start: 1, end: 2 },
+      { name: '1.2 ESP32 MQTT 鉴权/LWT/重连', phase: 'p1', start: 1, end: 3 },
+      { name: '1.3 GPS/RID 上报 & 下行指令回执', phase: 'p1', start: 2, end: 4 },
+      { name: 'M1 硬件直连 MQTT 闭环验收', phase: 'm', start: 4, end: 4 },
+      { name: '2.1 产品切 DIRECT & 鉴权/ACL 联调', phase: 'p2', start: 3, end: 5 },
+      { name: '2.2 时序落库/影子/Stream MAXLEN', phase: 'p2', start: 4, end: 6 },
+      { name: '2.3 IoT 控制台走查 & 生产配置加固', phase: 'p2', start: 5, end: 7 },
+      { name: 'M2 IoT 平台侧联调冻结', phase: 'm', start: 7, end: 7 },
+      { name: '3.1 业务后端工程 & Stream 消费者', phase: 'p3', start: 6, end: 8 },
+      { name: '3.2 目标融合/架次/围栏/告警引擎', phase: 'p3', start: 7, end: 10 },
+      { name: '3.3 WebSocket 推送 & 控参联动接口', phase: 'p3', start: 9, end: 11 },
+      { name: '3.4 大屏前端（战术+高德/围栏/回放）', phase: 'p3', start: 8, end: 12 },
+      { name: '3.5 全链路联调/压测/Docker 交付', phase: 'm', start: 12, end: 14 }
+    ];
+
+    const TASKS = [
+      // Phase 1
+      {
+        id: 'T1.1', phase: 'p1',
+        name: '冻结直连 MQTT 协议规范与 Topic 约定',
+        detail: '确定固件直连报文采用标准 TSL JSON（或原始报文适配策略），明确 GPS/RID/Status/Service 4 类 Topic 与字段定义。',
+        role: '硬件 + 后端', window: 'D1 (11/30)', base: 'wip', baseLabel: '已有规范',
+        accept: '双方确认协议文档，无字段歧义'
+      },
+      {
+        id: 'T1.2', phase: 'p1',
+        name: '开发 Python 直连 MQTT 联调模拟器',
+        detail: '模拟多台 ESP32 通过一机一密直连 VerneMQ，按周期发 GPS、发新旧国标 RID、响应 set_gps 等服务指令。',
+        role: '后端', window: 'D1-D2', base: 'todo', baseLabel: '待开发',
+        accept: '单命令模拟 5 台设备稳定上报与回执'
+      },
+      {
+        id: 'T1.3', phase: 'p1',
+        name: 'ESP32 一机一密连接、保活与 LWT 遗嘱',
+        detail: '固件配置 client_id / username / device_secret、60s KeepAlive、断网重连及上线/遗嘱 thing/status 报文。',
+        role: '固件/硬件', window: 'D1-D3', base: 'todo', baseLabel: '待开发',
+        accept: '上电 5s 内上线，断电后平台自动离线'
+      },
+      {
+        id: 'T1.4', phase: 'p1',
+        name: 'ESP32 GPS 清洗上报与 RID 事件上报',
+        detail: '过滤 fixq=0 无效定位，合并 date+time 为 gps_utc_time 发 property/post；区分 GB 46750/42590 发 rid_detected 事件；SN 为空兜底。',
+        role: '固件/硬件', window: 'D2-D4', base: 'todo', baseLabel: '待开发',
+        accept: '真机上报数据在数据库与影子中完整落盘'
+      },
+      {
+        id: 'T1.5', phase: 'p1',
+        name: 'ESP32 下行控制指令订阅与同步回执',
+        detail: '订阅 thing/service/+/invoke，解析 req_id 与 params，支持 get_info / set_gps / set_push 等指令并返回 /reply。',
+        role: '固件/硬件', window: 'D3-D4', base: 'todo', baseLabel: '待开发',
+        accept: '平台下发 set_gps，3s 内收到 ok:true 回执'
+      },
+
+      // Phase 2
+      {
+        id: 'T2.1', phase: 'p2',
+        name: '调整侦测站产品为 DIRECT 直连模式',
+        detail: '更新 Flyway V3 种子数据中 esp32_rid_detector 为 DIRECT 节点类型，核对 GPS struct 11 个子字段（specs）。',
+        role: '后端', window: 'D3 (12/02)', base: 'wip', baseLabel: '基础已建',
+        accept: '控制台产品列表与 TSL 展开展示正确'
+      },
+      {
+        id: 'T2.2', phase: 'p2',
+        name: 'VerneMQ 一机一密鉴权与 ACL 越权联调',
+        detail: '用真机/直连模拟器实测 auth_on_register / publish / subscribe / offline 四个 Webhook，验证跨设备 Topic 拦截。',
+        role: '后端', window: 'D3-D5', base: 'done', baseLabel: '代码已就绪',
+        accept: '合法设备通过，非法密钥或跨设备发布被拒'
+      },
+      {
+        id: 'T2.3', phase: 'p2',
+        name: '时序入库、设备影子与 Redis Stream 加固',
+        detail: '验证 GPS/RID 写入 TimescaleDB 超表与 shadow_reported 更新；为 Redis Stream 转发补齐 MAXLEN 裁剪防内存溢出。',
+        role: '后端', window: 'D4-D6', base: 'wip', baseLabel: '基础已建',
+        accept: '持续压测 100 msg/s 无堆积，Redis 内存可控'
+      },
+      {
+        id: 'T2.4', phase: 'p2',
+        name: 'IoT 管理台全流程走查与生产配置收口',
+        detail: '在 localhost:3000 走通产品 TSL、批量导入导出设备密钥、影子查询、远程控参及审计日志；核验 MQTTS/容器部署脚本。',
+        role: '前端 + 后端', window: 'D5-D7', base: 'done', baseLabel: '已部署 Docker',
+        accept: '核心管理流程零报错，M2 底座冻结'
+      },
+
+      // Phase 3
+      {
+        id: 'T3.1', phase: 'p3',
+        name: '低空业务后端工程初始化与 Stream 消费',
+        detail: '搭建独立 Spring Boot + Flyway 业务服务，接入 Redis Stream Consumer Group 消费 GPS/RID/Status 消息并做 ACK 幂等。',
+        role: '后端', window: 'D6-D8', base: 'todo', baseLabel: '待建工程',
+        accept: '服务重启不丢消息，消费延迟 < 200ms'
+      },
+      {
+        id: 'T3.2', phase: 'p3',
+        name: '多基站目标融合去重与架次（Flight）引擎',
+        detail: '按 drone_key + 时间窗取最强 RSSI 去重融合；30s 无信号自动结束架次并归档轨迹点，提供历史轨迹查询 API。',
+        role: '后端', window: 'D7-D9', base: 'todo', baseLabel: '待开发',
+        accept: '3 台基站同扫 1 架无人机，只输出 1 条平滑航迹'
+      },
+      {
+        id: 'T3.3', phase: 'p3',
+        name: '电子围栏管控、黑白名单与业务告警防风暴',
+        detail: '实现圆形/多边形围栏（WGS-84 + max_alt）CRUD、黑白名单校验、闯入/超高/异常状态判定与单架次去重告警闭环。',
+        role: '后端', window: 'D8-D10', base: 'todo', baseLabel: '待开发',
+        accept: '闯入禁飞区 1s 内产生 1 条工单，支持确认与处置'
+      },
+      {
+        id: 'T3.4', phase: 'p3',
+        name: 'WebSocket 实时推送与 IoT 远程控参代理',
+        detail: '1~2Hz 节流推送态势快照与实时告警至前端；封装调用 IoT 平台 /services/{id}/invoke 接口实现业务台直接控参。',
+        role: '后端', window: 'D9-D11', base: 'todo', baseLabel: '待开发',
+        accept: '前端断线自动重连，业务台可远程改基站 GPS 周期'
+      },
+      {
+        id: 'T3.5', phase: 'p3',
+        name: '低空安全监管大屏与业务前端工程化落地',
+        detail: '基于原型落地：实时态势大屏（战术底图 + 高德地图双引擎 + WGS-84 纠偏）、地图绘围栏、告警处置中心、轨迹回放、基站管控。',
+        role: '前端', window: 'D8-D12', base: 'wip', baseLabel: '原型已完成',
+        accept: '脱离 Mock，全模块对接真实 API 与 WebSocket'
+      },
+      {
+        id: 'T3.6', phase: 'p3',
+        name: '全链路联调、压力测试与 Docker Compose 交付',
+        detail: '将业务前后端纳入 Docker 编排，完成「ESP32 直连 → IoT 底座 → 业务大屏告警 & 控参」端到端验收与部署手册输出。',
+        role: '全员', window: 'D12-D14', base: 'todo', baseLabel: '待验收',
+        accept: '连续稳定运行 24h 无异常，交付上线'
+      }
+    ];
+
+    const STORAGE_KEY = 'rid_two_week_plan_checked_v1';
+    let checkedMap = {};
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        checkedMap = JSON.parse(saved);
+      } else {
+        // 默认把代码已就绪/已部署的前置项不强制勾死，让用户按实际联调结果勾选
+        checkedMap = {};
+      }
+    } catch { checkedMap = {}; }
+
+    let activePhase = 'all';
+
+    function renderGantt() {
+      const el = document.getElementById('ganttChart');
+      const weekHead = `
+        <div class="gantt-weeks">
+          <div>任务 / 里程碑</div>
+          <div>Week 1（11/30 ~ 12/06）· 硬件直连 &amp; IoT 平台联调</div>
+          <div>Week 2（12/07 ~ 12/13）· 业务大屏落地 &amp; 全链路交付</div>
+        </div>`;
+
+      const dayHead = `
+        <div class="gantt-header">
+          <div>阶段排期项</div>
+          ${DAYS.map(x => `<div class="${x.wknd ? 'wknd' : ''}">D${x.d}<br/>${x.label}</div>`).join('')}
+        </div>`;
+
+      const rows = GANTT_ITEMS.map(item => {
+        const leftPct = ((item.start - 1) / 14) * 100;
+        const widthPct = ((item.end - item.start + 1) / 14) * 100;
+        const barCls = item.phase === 'p1' ? 'bar-p1' : item.phase === 'p2' ? 'bar-p2' : item.phase === 'p3' ? 'bar-p3' : 'bar-m';
+        return `
+          <div class="gantt-row">
+            <div class="gantt-label" title="${item.name}">${item.name}</div>
+            <div class="gantt-cells">
+              ${DAYS.map(x => `<div class="gantt-cell ${x.wknd ? 'wknd' : ''}"></div>`).join('')}
+              <div class="gantt-bar ${barCls}" style="left:calc(${leftPct}% + 3px);width:calc(${widthPct}% - 6px);">
+                D${item.start}${item.end > item.start ? '-D' + item.end : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      el.innerHTML = weekHead + dayHead + rows;
+    }
+
+    function renderTasks() {
+      const tbody = document.getElementById('taskBody');
+      const filtered = activePhase === 'all' ? TASKS : TASKS.filter(t => t.phase === activePhase);
+      const phaseName = { p1: '第一段·硬件', p2: '第二段·底座', p3: '第三段·业务' };
+      const phasePill = { p1: 'pill-p1', p2: 'pill-p2', p3: 'pill-p3' };
+      const basePill = { done: 'pill-done', wip: 'pill-wip', todo: 'pill-todo' };
+
+      tbody.innerHTML = filtered.map(t => {
+        const isDone = !!checkedMap[t.id];
+        return `
+          <tr class="${isDone ? 'done' : ''}">
+            <td><input class="chk" type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleTask('${t.id}', this.checked)" /></td>
+            <td class="task-id">${t.id}</td>
+            <td><span class="pill ${phasePill[t.phase]}">${phaseName[t.phase]}</span></td>
+            <td>
+              <div class="task-name">${t.name}</div>
+              <div class="task-detail">${t.detail}</div>
+            </td>
+            <td><span class="role-tag">${t.role}</span></td>
+            <td style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">${t.window}</td>
+            <td><span class="pill ${basePill[t.base]}">${t.baseLabel}</span></td>
+            <td style="font-size:12px;color:#334155;">${t.accept}</td>
+          </tr>`;
+      }).join('');
+
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const total = TASKS.length;
+      const done = TASKS.filter(t => checkedMap[t.id]).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('kpiDone').textContent = done;
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiPct').textContent = pct + '%';
+      document.getElementById('kpiFill').style.width = pct + '%';
+
+      ['p1', 'p2', 'p3'].forEach((p, idx) => {
+        const list = TASKS.filter(t => t.phase === p);
+        const d = list.filter(t => checkedMap[t.id]).length;
+        const pp = list.length ? Math.round((d / list.length) * 100) : 0;
+        document.getElementById(`pb${idx + 1}Text`).textContent = `${d}/${list.length} (${pp}%)`;
+        document.getElementById(`pb${idx + 1}Fill`).style.width = pp + '%';
+      });
+    }
+
+    function toggleTask(id, checked) {
+      checkedMap[id] = checked;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedMap)); } catch {}
+      renderTasks();
+    }
+
+    function resetProgress() {
+      if (!confirm('确认重置所有任务的勾选进度？')) return;
+      checkedMap = {};
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      renderTasks();
+    }
+
+    document.getElementById('phaseTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab');
+      if (!btn) return;
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activePhase = btn.dataset.phase;
+      renderTasks();
+    });
+
+    renderGantt();
+    renderTasks();
+  </script>
+</body>
+</html>

@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>低空无人机安防与态势感知业务系统 — 功能设计方案</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .layout { display: grid; grid-template-columns: 256px 1fr; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      background: #0b1120;
+      color: #cbd5e1;
+      padding: 24px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid #1e293b;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 18px; margin-bottom: 18px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px;
+    }
+    .brand-title { font-size: 14.5px; font-weight: 700; color: #fff; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+
+    .nav-cat { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin: 16px 0 6px 10px; }
+    .nav-link {
+      display: block; padding: 8px 12px; border-radius: 8px; color: #cbd5e1;
+      text-decoration: none; font-size: 13px; margin-bottom: 3px; transition: all 0.15s;
+    }
+    .nav-link:hover, .nav-link.active { background: rgba(37, 99, 235, 0.2); color: #fff; }
+    .nav-link.active { border-left: 3px solid #38bdf8; padding-left: 9px; font-weight: 600; }
+
+    .btn-print {
+      width: 100%; margin-top: 22px; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 13px; cursor: pointer;
+    }
+    .btn-print:hover { background: #334155; }
+
+    /* Main */
+    .main { padding: 30px 42px 72px; max-width: 1240px; width: 100%; }
+
+    .hero {
+      background: linear-gradient(135deg, #0b1120 0%, #1e3a8a 58%, #0e7490 100%);
+      color: #fff; border-radius: 16px; padding: 32px 36px; margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.14); color: #e2e8f0;
+    }
+    .hero h1 { margin: 0 0 10px; font-size: 27px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #cbd5e1; max-width: 860px; font-size: 14.5px; }
+
+    .hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 22px; }
+    .hero-stat {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .hero-stat .k { font-size: 11.5px; color: #94a3b8; }
+    .hero-stat .v { font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px; }
+
+    section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 26px 28px; margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    h2 { margin: 0 0 6px; font-size: 19.5px; display: flex; align-items: center; gap: 10px; }
+    .sec-num {
+      width: 26px; height: 26px; border-radius: 7px; background: var(--primary-soft);
+      color: var(--primary); display: inline-grid; place-items: center; font-size: 13px; font-weight: 700;
+    }
+    .sec-desc { margin: 0 0 18px; color: var(--text-2); font-size: 13.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+    .card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px;
+      background: var(--surface-2);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .card-title { font-weight: 700; font-size: 14.5px; }
+    .card ul { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 13px; }
+    .card li { margin-bottom: 4px; }
+
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .p-blue { background: var(--primary-soft); color: var(--primary); }
+    .p-red { background: var(--danger-soft); color: var(--danger); }
+    .p-warn { background: var(--warn-soft); color: var(--warn); }
+    .p-green { background: var(--success-soft); color: var(--success); }
+    .p-purple { background: var(--purple-soft); color: var(--purple); }
+    .p-teal { background: var(--teal-soft); color: var(--teal); }
+
+    .diagram-box {
+      border: 1px solid var(--border); border-radius: 12px;
+      background: #fcfdff; padding: 16px; overflow-x: auto;
+    }
+    .diagram-box svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    /* Interactive Tactical Preview */
+    .tactical-wrap {
+      display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px;
+      background: #0b1222; border-radius: 12px; padding: 16px; color: #e2e8f0;
+    }
+    .radar-panel {
+      position: relative; border: 1px solid #1e293b; border-radius: 10px;
+      background: radial-gradient(circle at 50% 50%, #10203b 0%, #09101f 100%);
+      overflow: hidden;
+    }
+    .radar-hud {
+      position: absolute; top: 10px; left: 12px; display: flex; gap: 8px; font-size: 11.5px;
+    }
+    .hud-chip {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid #334155;
+      padding: 3px 9px; border-radius: 6px; color: #cbd5e1;
+    }
+    .target-sidebar {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .target-card {
+      background: #111c33; border: 1px solid #1e293b; border-radius: 9px;
+      padding: 12px 14px; cursor: pointer; transition: all 0.15s;
+    }
+    .target-card:hover, .target-card.active { border-color: #38bdf8; background: #162544; }
+    .target-kv {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      font-size: 12px; color: #94a3b8; margin-top: 8px;
+    }
+    .target-kv strong { color: #f8fafc; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    tr:hover td { background: #f8fafc; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #0f172a;
+    }
+
+    .callout {
+      border-left: 4px solid var(--primary); background: var(--primary-soft);
+      padding: 12px 16px; border-radius: 0 8px 8px 0; color: #1e3a8a; font-size: 13.5px; margin: 14px 0;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .main { padding: 20px; }
+      .hero-stats, .grid-2, .grid-3, .tactical-wrap { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar { display: none; }
+      .layout { grid-template-columns: 1fr; }
+      section { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">UAV</div>
+      <div>
+        <div class="brand-title">低空安防业务系统</div>
+        <div class="brand-sub">SaaS 业务功能设计方案 v1.0</div>
+      </div>
+    </div>
+
+    <div class="nav-cat">系统架构</div>
+    <a class="nav-link active" href="#sec-boundary">1. 与 IoT 平台协作关系</a>
+    <a class="nav-link" href="#sec-tactical">2. 实时态势大屏交互预览</a>
+
+    <div class="nav-cat">核心业务功能</div>
+    <a class="nav-link" href="#sec-modules">3. 七大核心业务模块</a>
+    <a class="nav-link" href="#sec-fusion">4. 多站融合与架次状态机</a>
+    <a class="nav-link" href="#sec-alerts">5. 业务告警与防风暴闭环</a>
+
+    <div class="nav-cat">数据与集成</div>
+    <a class="nav-link" href="#sec-schema">6. 业务独立数据模型</a>
+    <a class="nav-link" href="#sec-roadmap">7. 分期落地路线</a>
+
+    <button class="btn-print" onclick="window.print()">🖨️ 导出 PDF / 打印</button>
+  </aside>
+
+  <main class="main">
+    <header class="hero">
+      <div class="badges">
+        <span class="badge">低空安防 SaaS 业务平台</span>
+        <span class="badge">兼容 GB 46750-2025 &amp; GB 42590-2023</span>
+        <span class="badge">消费 IoT Platform Redis Stream / Webhook</span>
+      </div>
+      <h1>低空无人机安防与态势感知业务系统 — 功能设计方案</h1>
+      <p>
+        构建于通用 <strong>IoT Platform (PaaS)</strong> 之上的垂直行业应用。通过消费平台转发的标准 <code>rid_detected</code> 与 <code>gps</code> 数据流，专注解决<strong>多侦测器去重融合、架次航迹管理、禁飞区电子围栏、业务告警防风暴与处置闭环、黑白名单合规研判</strong>等核心低空安防业务。
+      </p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="k">上行消费通道</div><div class="v">Redis Stream (高频削峰)</div></div>
+        <div class="hero-stat"><div class="k">反向控制通道</div><div class="v">调用 IoT Platform REST API</div></div>
+        <div class="hero-stat"><div class="k">核心业务模型</div><div class="v">架次 · 航迹 · 围栏 · 告警工单</div></div>
+        <div class="hero-stat"><div class="k">前端呈现</div><div class="v">GIS 态势大屏 + 轨迹回放</div></div>
+      </div>
+    </header>
+
+    <!-- 1. Integration with IoT Platform -->
+    <section id="sec-boundary">
+      <h2><span class="sec-num">1</span>与 IoT 平台底座的协作边界</h2>
+      <p class="sec-desc">IoT 平台管“采集硬件连接与标准转发”，低空业务系统管“天上的无人机目标、空域规则与安防处置”，两套系统彻底解耦、独立演进。</p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 1060 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">
+          <defs>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+            </marker>
+          </defs>
+
+          <!-- IoT Platform -->
+          <rect x="20" y="34" width="270" height="182" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="38" y="62" font-size="13.5" font-weight="700" fill="#1d4ed8">IoT Platform (通用 PaaS 底座)</text>
+          <text x="38" y="84" font-size="11.5" fill="#1e40af">• 边缘网关代理接入 ESP32 侦测站</text>
+          <text x="38" y="104" font-size="11.5" fill="#1e40af">• 多租户 / 项目空间 / 设备影子</text>
+          <text x="38" y="124" font-size="11.5" fill="#1e40af">• 侦测终端离线运维告警</text>
+          <text x="38" y="144" font-size="11.5" fill="#1e40af">• DataForwardService 异步规则转发</text>
+          <rect x="38" y="162" width="234" height="36" rx="6" fill="#dbeafe"/>
+          <text x="155" y="184" font-size="11" font-weight="700" fill="#1e3a8a" text-anchor="middle">标准事件: rid_detected / gps / status</text>
+
+          <!-- Middle Bus -->
+          <line x1="290" y1="92" x2="380" y2="92" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+          <rect x="384" y="54" width="166" height="76" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+          <text x="467" y="80" font-size="12.5" font-weight="700" fill="#0f766e" text-anchor="middle">Redis Stream / MQ</text>
+          <text x="467" y="100" font-size="10.5" fill="#115e59" text-anchor="middle">高频 RID 削峰填谷</text>
+          <text x="467" y="116" font-size="10.5" fill="#115e59" text-anchor="middle">业务重启不丢数据</text>
+          <line x1="550" y1="92" x2="626" y2="92" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+
+          <!-- Reverse Control -->
+          <line x1="628" y1="178" x2="294" y2="178" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-p)"/>
+          <rect x="372" y="158" width="190" height="34" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/>
+          <text x="467" y="179" font-size="11" font-weight="600" fill="#6d28d9" text-anchor="middle">反调 REST API (set_gps / get_info)</text>
+
+          <!-- Low Altitude Biz System -->
+          <rect x="630" y="20" width="410" height="210" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+          <text x="648" y="48" font-size="14" font-weight="700" fill="#5b21b6">低空无人机安防业务系统 (SaaS)</text>
+
+          <rect x="648" y="64" width="180" height="66" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+          <text x="658" y="84" font-size="12" font-weight="700" fill="#0f172a">多站融合 &amp; 架次引擎</text>
+          <text x="658" y="102" font-size="10.5" fill="#475569">• 同机去重 / 选最优 RSSI</text>
+          <text x="658" y="118" font-size="10.5" fill="#475569">• 车型前缀库二次补全</text>
+
+          <rect x="842" y="64" width="180" height="66" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+          <text x="852" y="84" font-size="12" font-weight="700" fill="#0f172a">空域围栏 &amp; 告警工单</text>
+          <text x="852" y="102" font-size="10.5" fill="#475569">• PostGIS 禁飞/限高碰撞</text>
+          <text x="852" y="118" font-size="10.5" fill="#475569">• 同架次防风暴去重闭环</text>
+
+          <rect x="648" y="144" width="180" height="68" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+          <text x="658" y="164" font-size="12" font-weight="700" fill="#0f172a">黑白名单 &amp; 合规研判</text>
+          <text x="658" y="182" font-size="10.5" fill="#475569">• 警用/巡检白名单豁免</text>
+          <text x="658" y="198" font-size="10.5" fill="#475569">• 无实名/匿名黑飞识别</text>
+
+          <rect x="842" y="144" width="180" height="68" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+          <text x="852" y="164" font-size="12" font-weight="700" fill="#0f172a">GIS 态势大屏 &amp; 回放</text>
+          <text x="852" y="182" font-size="10.5" fill="#475569">• WebSocket 实时推流</text>
+          <text x="852" y="198" font-size="10.5" fill="#475569">• 飞手(GCS)与无人机连线</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Tactical Map Preview -->
+    <section id="sec-tactical">
+      <h2><span class="sec-num">2</span>低空实时态势大屏 — 核心界面概念预览</h2>
+      <p class="sec-desc">点击右侧目标卡片可切换当前聚焦无人机，直观展示“多侦测站覆盖 + 禁飞区围栏碰撞 + 飞手(GCS)关联 + 告警去重”的业务画面。</p>
+
+      <div class="tactical-wrap">
+        <div class="radar-panel">
+          <div class="radar-hud">
+            <span class="hud-chip">在空目标: <strong style="color:#38bdf8;">2 架</strong></span>
+            <span class="hud-chip">在线侦测站: <strong style="color:#4ade80;">2 座</strong></span>
+            <span class="hud-chip">活跃告警: <strong style="color:#f87171;">1 条 (禁飞区入侵)</strong></span>
+          </div>
+          <svg viewBox="0 0 600 340" style="width:100%;height:100%;min-height:310px;">
+            <!-- Grid -->
+            <g stroke="#1e293b" stroke-width="1">
+              <line x1="0" y1="85" x2="600" y2="85"/>
+              <line x1="0" y1="170" x2="600" y2="170"/>
+              <line x1="0" y1="255" x2="600" y2="255"/>
+              <line x1="150" y1="0" x2="150" y2="340"/>
+              <line x1="300" y1="0" x2="300" y2="340"/>
+              <line x1="450" y1="0" x2="450" y2="340"/>
+            </g>
+
+            <!-- Detector Coverage Circles -->
+            <circle cx="170" cy="210" r="115" fill="rgba(56,189,248,0.06)" stroke="#0284c7" stroke-dasharray="4 4"/>
+            <circle cx="420" cy="195" r="120" fill="rgba(56,189,248,0.06)" stroke="#0284c7" stroke-dasharray="4 4"/>
+
+            <!-- No-Fly Geofence Polygon -->
+            <polygon points="315,72 475,78 492,168 332,162" fill="rgba(239,68,68,0.18)" stroke="#ef4444" stroke-width="1.8"/>
+            <text x="404" y="102" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">核心禁飞区 (NFZ-01)</text>
+
+            <!-- Warning Zone -->
+            <rect x="70" y="65" width="185" height="92" rx="8" fill="rgba(245,158,11,0.10)" stroke="#f59e0b" stroke-dasharray="5 3"/>
+            <text x="162" y="84" fill="#fcd34d" font-size="10.5" text-anchor="middle">限高警戒区 (&lt; 120m)</text>
+
+            <!-- Stations -->
+            <g>
+              <circle cx="170" cy="210" r="6" fill="#22c55e" stroke="#fff" stroke-width="1.5"/>
+              <text x="170" y="230" fill="#86efac" font-size="10.5" text-anchor="middle">侦测站-东区1号</text>
+              <circle cx="420" cy="195" r="6" fill="#22c55e" stroke="#fff" stroke-width="1.5"/>
+              <text x="420" y="215" fill="#86efac" font-size="10.5" text-anchor="middle">侦测站-西区2号</text>
+            </g>
+
+            <!-- Flight 1: Intruder in NFZ + GCS Link -->
+            <polyline points="285,220 322,190 356,162 394,132" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="4 3"/>
+            <line x1="394" y1="132" x2="345" y2="262" stroke="#facc15" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <circle cx="345" cy="262" r="5" fill="#facc15"/>
+            <text x="345" y="278" fill="#fde047" font-size="10" text-anchor="middle">飞手 GCS</text>
+            <circle cx="394" cy="132" r="14" fill="rgba(239,68,68,0.28)"/>
+            <circle cx="394" cy="132" r="6.5" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>
+            <text x="410" y="128" fill="#fecaca" font-size="11" font-weight="700">Matrice 4TD (入侵告警)</text>
+
+            <!-- Flight 2: Whitelist Patrol -->
+            <polyline points="110,150 142,136 178,124" fill="none" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="178" cy="124" r="6" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/>
+            <text x="188" y="120" fill="#bae6fd" font-size="10.5" font-weight="600">巡检白名单-02 (85m)</text>
+          </svg>
+        </div>
+
+        <div class="target-sidebar">
+          <div class="target-card active" onclick="selectTarget(0, this)">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="color:#f87171;">⚠️ FLT-9A21 · Matrice 4TD</strong>
+              <span class="pill p-red">禁飞区入侵</span>
+            </div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">SN: 1581F8HGX261H00A1CJ1 · GB 46750-2025</div>
+            <div class="target-kv">
+              <div>分类: <strong>轻型 / 开放类</strong></div>
+              <div>状态: <strong style="color:#f87171;">空中 / 未实名</strong></div>
+              <div>大地高/相对高: <strong>168m / 118m</strong></div>
+              <div>地速/航向: <strong>10.9m/s · 309.9°</strong></div>
+              <div>融合来源: <strong>东区1号(-71dBm) + 西区2号(-66dBm)</strong></div>
+              <div>飞手位置: <strong>22.7441, 113.8762</strong></div>
+            </div>
+          </div>
+
+          <div class="target-card" onclick="selectTarget(1, this)">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="color:#38bdf8;">✈️ FLT-8C04 · 巡检无人机-02</strong>
+              <span class="pill p-green">白名单豁免</span>
+            </div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">SN: 1581F8HGX999P001 · GB 42590-2023</div>
+            <div class="target-kv">
+              <div>机型类型: <strong>多旋翼 (旧国标)</strong></div>
+              <div>状态: <strong style="color:#4ade80;">空中 (正常)</strong></div>
+              <div>相对高: <strong>85m (未超限高)</strong></div>
+              <div>地速: <strong>6.2m/s</strong></div>
+            </div>
+          </div>
+
+          <div style="background:#111c33;border:1px solid #1e293b;border-radius:9px;padding:12px 14px;font-size:12px;">
+            <div style="color:#cbd5e1;font-weight:700;margin-bottom:6px;">快速处置动作（聚焦目标）</div>
+            <div id="targetActionHint" style="color:#94a3b8;">已关联告警工单 <code>ALT-20261129-001</code>（已自动合并 42 帧重复广播，不重复弹窗）</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Seven Core Functional Modules -->
+    <section id="sec-modules">
+      <h2><span class="sec-num">3</span>业务系统七大核心功能模块 (PRD)</h2>
+      <p class="sec-desc">围绕“看得见、辨得清、报得准、管得住、可追溯”设计完整低空安防功能矩阵。</p>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-head"><span class="card-title">1. 低空实时态势大屏</span><span class="pill p-red">P0</span></div>
+          <ul>
+            <li>GIS 地图实时渲染在空无人机、航迹尾迹与航向箭头；</li>
+            <li>自动绘制<strong>无人机 ↔ 飞手/起飞点 (GCS)</strong> 虚线关联；</li>
+            <li>自动将原始 WGS-84/CGCS2000 转为高德/腾讯 GCJ-02 展示（落库仍保原始坐标）；</li>
+            <li>展示多站 RSSI 信号强度与站址覆盖半径。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">2. 多站融合与架次管理</span><span class="pill p-red">P0</span></div>
+          <ul>
+            <li>500ms~1s 滑动窗口聚合多台侦测站上报的同架无人机数据，选最优 RSSI 点作为主航迹；</li>
+            <li>自动切分架次生命周期（首现起飞 → 持续追踪 → 失联 60s 自动归档）；</li>
+            <li>支持历史架次检索、<strong>倍速轨迹回放</strong>、高度/速度剖面曲线与原始 JSON 追溯。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">3. 电子围栏与空域管理</span><span class="pill p-red">P0</span></div>
+          <ul>
+            <li>支持在地图绘制多边形/圆形围栏，区分<strong>禁飞区、警戒区、限高区</strong>；</li>
+            <li>基于 PostGIS 空间索引（<code>ST_Contains</code>）毫秒级判定入侵与超高度；</li>
+            <li>支持配置围栏生效时段（如重大活动临时禁飞）与绑定白名单豁免规则。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">4. 业务告警与工单闭环</span><span class="pill p-red">P0</span></div>
+          <ul>
+            <li>覆盖 5 类业务告警：禁飞区入侵、超高度、无人机<code>紧急/RID故障</code>、无实名/黑名单、匿名随机 MAC 目标；</li>
+            <li><strong>同架次同类型告警防风暴合并</strong>，避免多站高频广播引发告警轰炸；</li>
+            <li>支持声光弹窗、外部通知（钉钉/短信）及「待确认 → 处置中 → 已消警」工单闭环。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">5. 黑白名单与机型字典</span><span class="pill p-warn">P1</span></div>
+          <ul>
+            <li><strong>白名单</strong>：录入警用/消防/园区巡检无人机 SN 或实名登记号，进入警戒区免报；</li>
+            <li><strong>黑名单</strong>：历史违规重点目标，一旦捕获立刻触发最高级告警；</li>
+            <li><strong>机型前缀库</strong>：维护 <code>serial_number</code> 前 8 位映射表，自动补全固件未命中的 <code>drone_model</code>。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">6. 侦测站点业务运维</span><span class="pill p-warn">P1</span></div>
+          <ul>
+            <li>从 IoT 平台同步侦测站在线态与最新 GPS 坐标（支持固定站与车载移动站）；</li>
+            <li>统计各站点每日捕获架次、Wi-Fi/BLE 占比，辅助评估覆盖盲区；</li>
+            <li>支持在业务端一键调整采集周期（反调 IoT 平台 <code>set_gps</code> / <code>get_info</code> 接口）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head"><span class="card-title">7. 统计分析与合规报表</span><span class="pill p-blue">P2</span></div>
+        <ul style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style-position:inside;padding-left:0;">
+          <li>日/周/月架次趋势与高发时段热力图</li>
+          <li>新旧国标（GB 46750 vs GB 42590）与重量/机型分布</li>
+          <li>区域黑飞率、实名登记率统计与 PDF/Excel 导出</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. Fusion & Flight State Machine -->
+    <section id="sec-fusion">
+      <h2><span class="sec-num">4</span>多侦测器融合与架次生命周期状态机</h2>
+      <p class="sec-desc">解决“一架无人机被多台 ESP32 同时捕获、每秒多帧重复上报、且不同标准时间戳语义不一致”的核心业务难题。</p>
+
+      <div class="callout">
+        <strong>关键设计规则：</strong>① 排序与回放一律以<strong>服务端接收时间 <code>received_at</code></strong> 为主时间轴（不混用新旧国标的 <code>timestamp_ms</code>，也不依赖 49.7 天回绕的 <code>capture_time_ms</code>）；② 标识优先级为 <code>serial_number</code> &gt; <code>MAC:{source_mac}</code>（BLE 随机地址仅作短时匿名追踪）。
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>阶段</th>
+              <th>触发条件</th>
+              <th>核心处理逻辑</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="pill p-blue">1. 窗口融合</span></td>
+              <td>收到 Redis Stream 中的 <code>rid_detected</code></td>
+              <td>按 <code>(tenant_id, project_id, drone_key)</code> 在 500ms 内存/Redis 窗口内去重：选取 <code>rssi_dbm</code> 最强或精度等级最高的报文作为主航迹点，记录所有参与捕获的 <code>detector_sn</code> 列表。</td>
+            </tr>
+            <tr>
+              <td><span class="pill p-green">2. 架次激活 (ACTIVE)</span></td>
+              <td>该 <code>drone_key</code> 当前无活跃架次</td>
+              <td>生成新 <code>flight_id</code>，查机型前缀库补全 <code>drone_model</code>，匹配黑白名单标签，写入 <code>biz_flights</code> 并通过 WebSocket 通知大屏新增目标。</td>
+            </tr>
+            <tr>
+              <td><span class="pill p-warn">3. 持续追踪与研判</span></td>
+              <td>活跃架次持续收到新点位</td>
+              <td>更新最新坐标、最高高度、最大速度、飞手位置；实时执行 PostGIS 电子围栏碰撞检测与 <code>operation_status</code> 异常状态研判。</td>
+            </tr>
+            <tr>
+              <td><span class="pill p-purple">4. 超时归档 (FINISHED)</span></td>
+              <td>连续 60 秒未收到任何侦测站上报</td>
+              <td>定时任务自动将架次置为 <code>FINISHED</code>，计算总飞行时长与总航程，通知大屏移除在空图标，关闭关联的实时告警持续计时。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Alert Rules & Anti-Storm -->
+    <section id="sec-alerts">
+      <h2><span class="sec-num">5</span>业务告警规则与防风暴处置闭环</h2>
+      <p class="sec-desc">所有告警均在业务平台按 <code>(flight_id, alert_type)</code> 做去重聚合——同一架次内重复触发只更新次数与最新位置，绝不重复轰炸值班员。</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>告警类型</th>
+            <th>默认级别</th>
+            <th>触发条件</th>
+            <th>白名单是否豁免</th>
+            <th>防风暴去重键</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>禁飞区入侵</strong></td>
+            <td><span class="pill p-red">CRITICAL</span></td>
+            <td>无人机坐标落入 <code>NO_FLY</code> 围栏多边形内</td>
+            <td>仅特批白名单可豁免</td>
+            <td><code>flight_id + GEOFENCE_NFZ + fence_id</code></td>
+          </tr>
+          <tr>
+            <td><strong>无人机异常状态</strong></td>
+            <td><span class="pill p-red">CRITICAL</span></td>
+            <td><code>operation_status</code> ∈ {<code>紧急</code>, <code>RID故障</code>, <code>紧急RID故障</code>}</td>
+            <td>不豁免（安全事故预警）</td>
+            <td><code>flight_id + DRONE_EMERGENCY</code></td>
+          </tr>
+          <tr>
+            <td><strong>黑名单目标出现</strong></td>
+            <td><span class="pill p-red">CRITICAL</span></td>
+            <td><code>drone_sn</code> 或 <code>operator_id</code> 命中黑名单</td>
+            <td>不豁免</td>
+            <td><code>flight_id + BLACKLIST_HIT</code></td>
+          </tr>
+          <tr>
+            <td><strong>超高度 / 警戒区闯入</strong></td>
+            <td><span class="pill p-warn">WARN</span></td>
+            <td>进入警戒区或 <code>relative_altitude_m</code> 超出围栏限高</td>
+            <td>常规白名单自动豁免</td>
+            <td><code>flight_id + ALTITUDE_LIMIT + fence_id</code></td>
+          </tr>
+          <tr>
+            <td><strong>无实名 / 匿名黑飞</strong></td>
+            <td><span class="pill p-warn">WARN</span></td>
+            <td>新国标 <code>real_name_registration == null</code> 或无 SN 仅随机 MAC</td>
+            <td>白名单豁免</td>
+            <td><code>flight_id + UNREGISTERED</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. Business Data Schema -->
+    <section id="sec-schema">
+      <h2><span class="sec-num">6</span>业务系统独立数据模型（与 IoT 底座库隔离）</h2>
+      <p class="sec-desc">建议独立数据库或独立 Schema（<code>biz_*</code>），所有表同样带 <code>tenant_id</code> + <code>project_id</code> 支持多租户部署。</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>表名</th>
+            <th>引擎类型</th>
+            <th>核心字段说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>biz_flights</code></td>
+            <td>PostgreSQL</td>
+            <td><code>flight_id</code>, <code>tenant_id</code>, <code>project_id</code>, <code>drone_key</code>, <code>drone_sn</code>, <code>standard</code>, <code>drone_model</code>, <code>weight_class</code>, <code>ua_type</code>, <code>status (ACTIVE/FINISHED)</code>, <code>start_time</code>, <code>end_time</code>, <code>max_alt_m</code>, <code>max_speed_mps</code>, <code>detected_by_devices[]</code></td>
+          </tr>
+          <tr>
+            <td><code>biz_flight_tracks</code></td>
+            <td>TimescaleDB + PostGIS</td>
+            <td><code>ts (received_at)</code>, <code>flight_id</code>, <code>drone_lat</code>, <code>drone_lon</code>, <code>geom (Point 4326)</code>, <code>altitude_m</code>, <code>relative_altitude_m</code>, <code>barometric_altitude_m</code>, <code>ground_speed_mps</code>, <code>track_angle_deg</code>, <code>gcs_lat/lon</code>, <code>best_detector_sn</code>, <code>best_rssi_dbm</code>, <code>operation_status</code></td>
+          </tr>
+          <tr>
+            <td><code>biz_geofences</code></td>
+            <td>PostGIS</td>
+            <td><code>fence_id</code>, <code>tenant_id</code>, <code>project_id</code>, <code>name</code>, <code>fence_type (NO_FLY/WARN/ALT_LIMIT)</code>, <code>max_alt_m</code>, <code>geom (Polygon 4326)</code>, <code>active_schedule</code>, <code>enabled</code></td>
+          </tr>
+          <tr>
+            <td><code>biz_alerts</code></td>
+            <td>PostgreSQL</td>
+            <td><code>alert_id</code>, <code>dedup_key</code>, <code>flight_id</code>, <code>alert_type</code>, <code>severity</code>, <code>hit_count</code>, <code>status (OPEN/ACK/RESOLVED)</code>, <code>handler</code>, <code>handle_note</code>, <code>first_at</code>, <code>last_at</code></td>
+          </tr>
+          <tr>
+            <td><code>biz_drone_lists</code></td>
+            <td>PostgreSQL</td>
+            <td><code>id</code>, <code>tenant_id</code>, <code>list_type (WHITELIST/BLACKLIST)</code>, <code>match_key (SN/UIN/OperatorID)</code>, <code>owner_org</code>, <code>expire_at</code>, <code>remark</code></td>
+          </tr>
+          <tr>
+            <td><code>biz_drone_model_dict</code></td>
+            <td>PostgreSQL</td>
+            <td><code>sn_prefix (前8位)</code>, <code>manufacturer</code>, <code>drone_model</code>, <code>default_weight_class</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 7. Roadmap -->
+    <section id="sec-roadmap">
+      <h2><span class="sec-num">7</span>分期落地建议</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-head"><span class="card-title">Phase 1 · 实时感知 MVP</span><span class="pill p-blue">2 周</span></div>
+          <ul>
+            <li>消费 IoT Platform Redis Stream <code>rid_detected</code>；</li>
+            <li>完成多站去重、架次自动起止、机型前缀补全；</li>
+            <li>落地实时态势大屏（WebSocket 推流 + 飞手连线）。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Phase 2 · 空域安防闭环</span><span class="pill p-purple">2 周</span></div>
+          <ul>
+            <li>落地电子围栏绘制与 PostGIS 碰撞检测；</li>
+            <li>上线 5 类去重业务告警与值班工单闭环；</li>
+            <li>接入黑白名单豁免与历史架次倍速回放。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Phase 3 · 联动与研判</span><span class="pill p-teal">按需</span></div>
+          <ul>
+            <li>对接光电转台/反制设备联动处置；</li>
+            <li>上线多维统计分析报表与盲区热力评估；</li>
+            <li>对接监管实名登记核验接口。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const hints = [
+    '已关联告警工单 <code>ALT-20261129-001</code>（已自动合并 42 帧重复广播，不重复弹窗）',
+    '白名单备案单位：<strong>园区安防巡检队</strong>（有效期至 2027-06-30，警戒区自动豁免）'
+  ];
+  function selectTarget(idx, el) {
+    document.querySelectorAll('.target-card').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('targetActionHint').innerHTML = hints[idx];
+  }
+
+  const links = document.querySelectorAll('.nav-link');
+  const secs = Array.from(links).map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+  window.addEventListener('scroll', () => {
+    let cur = secs[0]?.id;
+    for (const s of secs) {
+      if (s.getBoundingClientRect().top <= 140) cur = s.id;
+    }
+    links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + cur));
+  });
+</script>
+</body>
+</html>

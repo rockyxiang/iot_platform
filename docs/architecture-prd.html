@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Platform — 云边协同多租户物联网平台架构设计 & PRD</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 24px 18px;
+      border-right: 1px solid #1e293b;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.25;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .nav-group {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin: 18px 0 8px 10px;
+    }
+    .nav-link {
+      display: block;
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+      transition: all 0.15s ease;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: rgba(59, 130, 246, 0.16);
+      color: #fff;
+    }
+    .nav-link.active {
+      border-left: 3px solid #3b82f6;
+      padding-left: 9px;
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid #1e293b;
+    }
+    .btn-print {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-print:hover { background: #334155; }
+
+    /* Main Content */
+    .main {
+      padding: 32px 44px 72px;
+      max-width: 1220px;
+      width: 100%;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0f766e 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 32px 36px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      backdrop-filter: blur(4px);
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      max-width: 820px;
+      font-size: 14.5px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+    .meta-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .meta-label { font-size: 11.5px; color: #94a3b8; }
+    .meta-val { font-size: 14px; font-weight: 600; color: #fff; margin-top: 2px; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .sec-desc {
+      margin: 0 0 20px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    h3 {
+      margin: 22px 0 10px;
+      font-size: 15.5px;
+      color: var(--text);
+    }
+
+    /* Cards Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      background: var(--surface-alt);
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-blue { background: var(--primary); }
+    .dot-teal { background: var(--accent); }
+    .dot-purple { background: var(--purple); }
+    .dot-amber { background: var(--warn); }
+
+    /* Diagram Wrapper */
+    .diagram-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fcfdff;
+      padding: 16px;
+      overflow-x: auto;
+    }
+    .diagram-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .tag-get { background: #dcfce7; color: #166534; }
+    .tag-post { background: #dbeafe; color: #1e40af; }
+    .tag-del { background: #fee2e2; color: #991b1b; }
+    .tag-p0 { background: #fee2e2; color: #991b1b; }
+    .tag-p1 { background: #fef3c7; color: #92400e; }
+
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: #1e3a8a;
+      margin: 14px 0;
+    }
+    .callout.warn {
+      border-left-color: var(--danger);
+      background: var(--danger-soft);
+      color: #7f1d1d;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .main { padding: 20px; }
+      .meta-grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .sidebar { display: none; }
+      .layout { grid-template-columns: 1fr; }
+      .main { padding: 0; max-width: 100%; }
+      section { box-shadow: none; break-inside: avoid; }
+      .tab-panel { display: block !important; margin-bottom: 16px; }
+      .tabs { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">IoT</div>
+      <div>
+        <div class="brand-title">IoT Platform PRD</div>
+        <div class="brand-sub">云边协同 · 多租户底座 v1.0</div>
+      </div>
+    </div>
+
+    <div class="nav-group">架构总览</div>
+    <a class="nav-link active" href="#sec-overview">1. 产品定位与边界</a>
+    <a class="nav-link" href="#sec-arch">2. 总体系统架构图</a>
+    <a class="nav-link" href="#sec-flows">3. 核心上下行时序图</a>
+
+    <div class="nav-group">核心设计</div>
+    <a class="nav-link" href="#sec-prd">4. 平台功能需求矩阵</a>
+    <a class="nav-link" href="#sec-mqtt">5. MQTT Topic 与鉴权规范</a>
+    <a class="nav-link" href="#sec-er">6. 数据模型与 ER 图</a>
+
+    <div class="nav-group">接口与落地</div>
+    <a class="nav-link" href="#sec-api">7. 平台 REST API 契约</a>
+    <a class="nav-link" href="#sec-edge">8. 边缘驱动适配规范</a>
+
+    <div class="sidebar-footer">
+      <button class="btn-print" onclick="window.print()">🖨️ 导出 PDF / 打印文档</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-badges">
+        <span class="badge">Architecture PRD v1.0</span>
+        <span class="badge">Java 17 / Spring Boot 3.3</span>
+        <span class="badge">VerneMQ 2.0 (Apache 2.0)</span>
+        <span class="badge">TimescaleDB + PostGIS + Redis</span>
+      </div>
+      <h1>云边协同多租户物联网平台架构设计 &amp; PRD</h1>
+      <p>
+        面向多行业异构硬件接入的通用 IoT PaaS 底座。通过<strong>边缘侧协议解码（Edge Gateway）</strong>、<strong>云端标准物模型（TSL）</strong>、<strong>严格多租户/项目空间隔离</strong>与<strong>异步规则转发引擎</strong>，实现“硬件协议与云端底座解耦、平台底座与上层行业业务彻底解耦”。
+      </p>
+      <div class="meta-grid">
+        <div class="meta-card">
+          <div class="meta-label">平台定位</div>
+          <div class="meta-val">100% 通用 IoT PaaS 底座</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">边缘侧职责</div>
+          <div class="meta-val">南向驱动 · 私有协议编解码</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">消息接入层</div>
+          <div class="meta-val">VerneMQ MQTT 5.0 共享订阅</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">首个验证产品</div>
+          <div class="meta-val">ESP32-S3/C3 RID 侦测站</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. Overview -->
+    <section id="sec-overview">
+      <h2><span class="sec-num">1</span>产品定位与四层架构边界</h2>
+      <p class="sec-desc">本平台严格遵循 PaaS 与 SaaS 分层原则，明确切分四个独立边界，彻底消除垂直业务硬编码。</p>
+
+      <div class="grid-4">
+        <div class="card">
+          <div class="card-title"><span class="dot dot-amber"></span>现场终端层</div>
+          <p>各类物理硬件（如 ESP32 RID 侦测站、雷达、Modbus 传感器）。无需强制改造固件即可通过局域网 TCP/串口接入边缘网关。</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-teal"></span>边缘计算侧 (edge-gateway)</div>
+          <p>独立轻量 Java 进程。负责南向驱动、私有协议解码清洗（如过滤无效 GPS、拆分新旧国标）、8889 串行锁控制，并统一转成标准物模型上云。</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-blue"></span>云端 PaaS 底座 (iot-platform)</div>
+          <p><strong>零行业业务代码</strong>。只认唯一标准物模型协议，统一管理多租户、项目空间、产品/TSL、网关-子设备代理、设备影子、通用时序库与规则转发。</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-purple"></span>外部业务系统 (SaaS)</div>
+          <p>如低空无人机安防系统、能源监控系统。通过订阅平台推送的 Webhook 或 Redis Stream 拿标准数据，自主实现架次聚合、地图推流、电子围栏等业务。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. System Architecture Diagram -->
+    <section id="sec-arch">
+      <h2><span class="sec-num">2</span>总体云边协同系统架构图</h2>
+      <p class="sec-desc">涵盖现场局域网、边缘解码网关、VerneMQ 集群、云端物模型核心引擎、时序/空间存储与外部业务流转全链路。</p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 1120 650" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+            </marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+            </marker>
+          </defs>
+
+          <!-- Zone 1: Edge / Field LAN -->
+          <rect x="16" y="18" width="290" height="612" rx="14" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.5"/>
+          <text x="34" y="46" font-size="14" font-weight="700" fill="#0f766e">现场局域网 &amp; 边缘计算侧</text>
+          <text x="34" y="64" font-size="11.5" fill="#115e59">私有协议就地解码 · 绕过 4G NAT 穿透</text>
+
+          <!-- Field Devices -->
+          <rect x="34" y="84" width="254" height="122" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="48" y="106" font-size="12.5" font-weight="700" fill="#0f172a">现场异构终端 (SUB_DEVICE)</text>
+          <rect x="46" y="118" width="230" height="36" rx="6" fill="#fffbeb" stroke="#fcd34d"/>
+          <text x="56" y="134" font-size="11.5" font-weight="600" fill="#92400e">ESP32-S3/C3 侦测站 (×N)</text>
+          <text x="56" y="148" font-size="10.5" fill="#b45309">TCP 8888 (原始GPS/RID) · TCP 8889 (控制)</text>
+          <rect x="46" y="162" width="230" height="32" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <text x="56" y="182" font-size="11" fill="#64748b">未来扩展：雷达 / Modbus / 串口传感器</text>
+
+          <!-- Arrow Devices <-> Edge Gateway -->
+          <line x1="161" y1="206" x2="161" y2="254" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)" marker-start="url(#arrow-teal)"/>
+          <text x="172" y="234" font-size="10.5" fill="#0f766e" font-weight="600">局域网 TCP 8888/8889</text>
+
+          <!-- Edge Gateway Box -->
+          <rect x="34" y="258" width="254" height="352" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="48" y="282" font-size="13" font-weight="700" fill="#0f766e">边缘网关 (edge-gateway)</text>
+          <text x="48" y="298" font-size="10.5" fill="#64748b">独立轻量 Java 进程 · GATEWAY 身份</text>
+
+          <rect x="48" y="314" width="226" height="68" rx="8" fill="#f0fdfa" stroke="#5eead4"/>
+          <text x="58" y="334" font-size="12" font-weight="700" fill="#0f766e">SouthboundDriver (南向驱动)</text>
+          <text x="58" y="352" font-size="10.5" fill="#115e59">• Esp32TcpDriver: 8888 长连断线重连</text>
+          <text x="58" y="368" font-size="10.5" fill="#115e59">• 8889 互斥锁串行控制 (≤768B 校验)</text>
+
+          <rect x="48" y="394" width="226" height="86" rx="8" fill="#f0fdfa" stroke="#5eead4"/>
+          <text x="58" y="414" font-size="12" font-weight="700" fill="#0f766e">Esp32ProtocolDecoder (边缘解码)</text>
+          <text x="58" y="432" font-size="10.5" fill="#115e59">• 过滤 gps.fixq == 0 无效定位</text>
+          <text x="58" y="448" font-size="10.5" fill="#115e59">• 拆分 GB 46750-2025 / 42590-2023</text>
+          <text x="58" y="464" font-size="10.5" fill="#115e59">• 输出云端唯一标准物模型 JSON</text>
+
+          <rect x="48" y="492" width="226" height="102" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="58" y="512" font-size="12" font-weight="700" fill="#1d4ed8">CloudMqttProxy (北向代理)</text>
+          <text x="58" y="530" font-size="10.5" fill="#1e40af">• 网关单连接代管全部子设备</text>
+          <text x="58" y="546" font-size="10.5" fill="#1e40af">• LWT 遗嘱 + 自动重连</text>
+          <text x="58" y="562" font-size="10.5" fill="#1e40af">• 上行: sys/{pk}/{dk}/thing/...</text>
+          <text x="58" y="578" font-size="10.5" fill="#1e40af">• 下行: 代收 service/+/invoke</text>
+
+          <!-- Arrow Edge -> Cloud VerneMQ -->
+          <line x1="288" y1="540" x2="364" y2="540" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow-blue)" marker-start="url(#arrow-blue)"/>
+          <rect x="295" y="510" width="66" height="22" rx="4" fill="#dbeafe"/>
+          <text x="328" y="525" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">MQTTS</text>
+
+          <!-- Zone 2: Cloud Platform PaaS -->
+          <rect x="352" y="18" width="516" height="612" rx="14" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+          <text x="370" y="46" font-size="14" font-weight="700" fill="#1d4ed8">云端通用 IoT PaaS 平台 (iot-platform)</text>
+          <text x="370" y="64" font-size="11.5" fill="#1e40af">100% 业务无关 · 只认标准物模型 · 强制多租户与项目空间隔离</text>
+
+          <!-- VerneMQ -->
+          <rect x="370" y="464" width="210" height="146" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="384" y="488" font-size="13" font-weight="700" fill="#1d4ed8">VerneMQ 2.0 Broker</text>
+          <text x="384" y="504" font-size="10.5" fill="#64748b">Apache 2.0 开源 · MQTT 5.0</text>
+          <text x="384" y="526" font-size="11" fill="#334155">• 1883 / 8883 (TLS) / 8888 (Metrics)</text>
+          <text x="384" y="544" font-size="11" fill="#334155">• $share/iot-backend 共享订阅</text>
+          <text x="384" y="562" font-size="11" fill="#334155">• vmq_webhooks 鉴权与 ACL</text>
+          <text x="384" y="580" font-size="11" fill="#334155">• on_client_offline 断线事件</text>
+
+          <!-- Spring Boot Core -->
+          <rect x="370" y="84" width="480" height="348" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="386" y="108" font-size="13.5" font-weight="700" fill="#0f172a">Spring Boot 3.3 核心服务 (Java 17)</text>
+
+          <!-- Security & API Layer -->
+          <rect x="386" y="122" width="448" height="62" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+          <text x="398" y="142" font-size="12" font-weight="700" fill="#991b1b">API 网关与多租户强制隔离层</text>
+          <text x="398" y="160" font-size="10.5" fill="#7f1d1d">• TenantContextFilter: 强制校验 X-Tenant-Id (缺失直接 HTTP 400)，可选 X-Project-Id</text>
+          <text x="398" y="174" font-size="10.5" fill="#7f1d1d">• PlatformController: 项目空间 / 产品 TSL / 网关拓扑 / 设备影子 / 服务调用 / 规则管理</text>
+
+          <!-- MQTT Bridge & Webhook -->
+          <rect x="386" y="196" width="218" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="398" y="216" font-size="12" font-weight="700" fill="#0f172a">MQTT 接入与代理鉴权</text>
+          <text x="398" y="234" font-size="10.5" fill="#475569">• MqttBridgeService (HiveMQ Client)</text>
+          <text x="398" y="250" font-size="10.5" fill="#475569">• MqttWebhookController:</text>
+          <text x="398" y="264" font-size="10.5" fill="#475569">  一机一密 + 网关代管子设备 ACL</text>
+          <text x="398" y="278" font-size="10.5" fill="#475569">• StandardTslCodec (唯一标准编解码)</text>
+
+          <!-- Thing Engine -->
+          <rect x="616" y="196" width="218" height="92" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="628" y="216" font-size="12" font-weight="700" fill="#1d4ed8">ThingEngineService (物模型引擎)</text>
+          <text x="628" y="234" font-size="10.5" fill="#1e40af">• ThingModelValidator (TSL 强校验)</text>
+          <text x="628" y="250" font-size="10.5" fill="#1e40af">• 设备影子增量合并 &amp; 级联离线</text>
+          <text x="628" y="264" font-size="10.5" fill="#1e40af">• req_id + CompletableFuture 同步等回执</text>
+          <text x="628" y="278" font-size="10.5" fill="#1e40af">• 广播 ThingEventBroadcast</text>
+
+          <!-- Data Forward Engine -->
+          <rect x="386" y="300" width="448" height="60" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+          <text x="398" y="320" font-size="12" font-weight="700" fill="#6d28d9">DataForwardService (异步规则转发引擎 @Async)</text>
+          <text x="398" y="338" font-size="10.5" fill="#5b21b6">• 按租户/项目/产品/消息类型/eventId 动态匹配 iot_forward_rules</text>
+          <text x="398" y="352" font-size="10.5" fill="#5b21b6">• 异步推送至外部 Webhook (HTTP POST) 或 Redis Stream，故障隔离不阻塞主链路</text>
+
+          <!-- Storage inside Cloud -->
+          <rect x="600" y="464" width="250" height="146" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <text x="614" y="488" font-size="13" font-weight="700" fill="#0f172a">持久化与缓存层</text>
+          <rect x="614" y="502" width="222" height="52" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="624" y="520" font-size="11.5" font-weight="700" fill="#0f172a">PostgreSQL 16 + TimescaleDB</text>
+          <text x="624" y="536" font-size="10.5" fill="#475569">租户/产品TSL/设备影子/超表/审计/规则</text>
+          <rect x="614" y="562" width="222" height="38" rx="7" fill="#fef2f2" stroke="#fecaca"/>
+          <text x="624" y="585" font-size="11.5" font-weight="700" fill="#991b1b">Redis 7 · 影子热缓存 &amp; Stream 队列</text>
+
+          <!-- Arrows inside Cloud -->
+          <line x1="475" y1="464" x2="475" y2="432" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)" marker-start="url(#arrow-blue)"/>
+          <line x1="725" y1="432" x2="725" y2="464" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <!-- Zone 3: External Business Systems -->
+          <rect x="892" y="18" width="212" height="612" rx="14" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5"/>
+          <text x="910" y="46" font-size="14" font-weight="700" fill="#6d28d9">外部行业业务层 (SaaS)</text>
+          <text x="910" y="64" font-size="11.5" fill="#5b21b6">与 IoT 底座完全解耦</text>
+
+          <rect x="910" y="110" width="176" height="126" rx="10" fill="#ffffff" stroke="#a78bfa"/>
+          <text x="922" y="134" font-size="12.5" font-weight="700" fill="#5b21b6">低空无人机安防系统</text>
+          <text x="922" y="154" font-size="10.5" fill="#475569">• 消费 Redis Stream 高频 RID</text>
+          <text x="922" y="172" font-size="10.5" fill="#475569">• 多侦测器架次聚合 &amp; 轨迹</text>
+          <text x="922" y="190" font-size="10.5" fill="#475569">• 禁飞区电子围栏计算</text>
+          <text x="922" y="208" font-size="10.5" fill="#475569">• WebSocket 推送态势大屏</text>
+
+          <rect x="910" y="264" width="176" height="106" rx="10" fill="#ffffff" stroke="#a78bfa"/>
+          <text x="922" y="288" font-size="12.5" font-weight="700" fill="#5b21b6">告警与第三方通知</text>
+          <text x="922" y="308" font-size="10.5" fill="#475569">• 接收 Webhook HTTP POST</text>
+          <text x="922" y="326" font-size="10.5" fill="#475569">• 设备离线 / 紧急故障告警</text>
+          <text x="922" y="344" font-size="10.5" fill="#475569">• 钉钉 / 飞书 / 短信 / 工单</text>
+
+          <rect x="910" y="398" width="176" height="106" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <text x="922" y="422" font-size="12.5" font-weight="700" fill="#475569">未来任意行业应用</text>
+          <text x="922" y="442" font-size="10.5" fill="#64748b">• 智慧能源 / 智慧园区</text>
+          <text x="922" y="460" font-size="10.5" fill="#64748b">• 仅需新建产品 TSL + 规则</text>
+          <text x="922" y="478" font-size="10.5" fill="#64748b">• 零改动云端底座代码</text>
+
+          <!-- Arrows Cloud -> External SaaS -->
+          <line x1="834" y1="330" x2="908" y2="176" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+          <line x1="834" y1="330" x2="908" y2="316" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+          <line x1="910" y1="152" x2="836" y2="152" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+          <text x="872" y="144" font-size="10" fill="#991b1b" text-anchor="middle">REST API</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 3. Sequence Flows -->
+    <section id="sec-flows">
+      <h2><span class="sec-num">3</span>核心上下行数据流时序图</h2>
+      <p class="sec-desc">切换标签页查看“设备上行遥测与异步转发”以及“云端穿透边缘远程控制（替代原 TCP 8889）”全链路。</p>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('upstream', this)">⬆️ 上行链路：数据采集 → 边缘解码 → 规则转发</button>
+        <button class="tab-btn" onclick="switchTab('downstream', this)">⬇️ 下行链路：云端 API → TSL 校验 → 边缘 8889 控制</button>
+      </div>
+
+      <!-- Upstream SVG -->
+      <div id="tab-upstream" class="tab-panel active">
+        <div class="diagram-box">
+          <svg viewBox="0 0 1040 390" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">
+            <defs>
+              <marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+            </defs>
+            <!-- Lifelines -->
+            <g font-size="12" font-weight="700" text-anchor="middle">
+              <rect x="20" y="16" width="140" height="36" rx="8" fill="#fffbeb" stroke="#f59e0b"/>
+              <text x="90" y="39" fill="#92400e">ESP32 (TCP 8888)</text>
+              <line x1="90" y1="52" x2="90" y2="370" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="210" y="16" width="150" height="36" rx="8" fill="#f0fdfa" stroke="#0f766e"/>
+              <text x="285" y="39" fill="#0f766e">Edge Gateway</text>
+              <line x1="285" y1="52" x2="285" y2="370" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="410" y="16" width="140" height="36" rx="8" fill="#eff6ff" stroke="#2563eb"/>
+              <text x="480" y="39" fill="#1d4ed8">VerneMQ Broker</text>
+              <line x1="480" y1="52" x2="480" y2="370" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="600" y="16" width="160" height="36" rx="8" fill="#eff6ff" stroke="#1d4ed8"/>
+              <text x="680" y="39" fill="#1e3a8a">IoT Platform Engine</text>
+              <line x1="680" y1="52" x2="680" y2="370" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="820" y="16" width="190" height="36" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+              <text x="915" y="39" fill="#5b21b6">外部业务 (Stream/Webhook)</text>
+              <line x1="915" y1="52" x2="915" y2="370" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+            </g>
+
+            <!-- Steps -->
+            <line x1="90" y1="92" x2="280" y2="92" stroke="#2563eb" stroke-width="1.8" marker-end="url(#seq-arrow)"/>
+            <text x="185" y="84" font-size="11.5" fill="#0f172a" text-anchor="middle">1. 推送原始单行 JSON (GPS/RID)</text>
+
+            <rect x="220" y="110" width="130" height="44" rx="6" fill="#ccfbf1" stroke="#14b8a6"/>
+            <text x="285" y="128" font-size="11" font-weight="600" fill="#115e59" text-anchor="middle">2. 边缘就地解码</text>
+            <text x="285" y="144" font-size="10" fill="#115e59" text-anchor="middle">滤fixq=0 · 拆新旧国标</text>
+
+            <line x1="285" y1="178" x2="475" y2="178" stroke="#2563eb" stroke-width="1.8" marker-end="url(#seq-arrow)"/>
+            <text x="380" y="170" font-size="11.5" fill="#0f172a" text-anchor="middle">3. 网关代理发 sys/{pk}/{dk}/thing/...</text>
+
+            <line x1="480" y1="216" x2="675" y2="216" stroke="#2563eb" stroke-width="1.8" marker-end="url(#seq-arrow)"/>
+            <text x="578" y="208" font-size="11.5" fill="#0f172a" text-anchor="middle">4. $share/iot-backend 负载均衡投递</text>
+
+            <rect x="598" y="234" width="164" height="58" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+            <text x="680" y="252" font-size="11" font-weight="600" fill="#1e3a8a" text-anchor="middle">5. 标准物模型落库</text>
+            <text x="680" y="268" font-size="10" fill="#1e40af" text-anchor="middle">合并 shadow_reported</text>
+            <text x="680" y="282" font-size="10" fill="#1e40af" text-anchor="middle">写入 TimescaleDB 通用超表</text>
+
+            <line x1="680" y1="322" x2="910" y2="322" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#seq-arrow)"/>
+            <text x="795" y="314" font-size="11.5" font-weight="600" fill="#5b21b6" text-anchor="middle">6. @Async 匹配转发规则异步推送</text>
+            <text x="795" y="338" font-size="10.5" fill="#64748b" text-anchor="middle">高频走 Redis Stream · 告警走 Webhook</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Downstream SVG -->
+      <div id="tab-downstream" class="tab-panel">
+        <div class="diagram-box">
+          <svg viewBox="0 0 1040 420" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">
+            <defs>
+              <marker id="seq-arrow-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+              </marker>
+              <marker id="seq-arrow-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+            </defs>
+            <g font-size="12" font-weight="700" text-anchor="middle">
+              <rect x="20" y="16" width="150" height="36" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+              <text x="95" y="39" fill="#5b21b6">调用方 / 业务系统</text>
+              <line x1="95" y1="52" x2="95" y2="400" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="220" y="16" width="180" height="36" rx="8" fill="#eff6ff" stroke="#1d4ed8"/>
+              <text x="310" y="39" fill="#1e3a8a">IoT Platform (TSL校验)</text>
+              <line x1="310" y1="52" x2="310" y2="400" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="450" y="16" width="130" height="36" rx="8" fill="#eff6ff" stroke="#2563eb"/>
+              <text x="515" y="39" fill="#1d4ed8">VerneMQ</text>
+              <line x1="515" y1="52" x2="515" y2="400" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="630" y="16" width="160" height="36" rx="8" fill="#f0fdfa" stroke="#0f766e"/>
+              <text x="710" y="39" fill="#0f766e">Edge Gateway (互斥锁)</text>
+              <line x1="710" y1="52" x2="710" y2="400" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+
+              <rect x="840" y="16" width="170" height="36" rx="8" fill="#fffbeb" stroke="#f59e0b"/>
+              <text x="925" y="39" fill="#92400e">ESP32 (TCP 8889)</text>
+              <line x1="925" y1="52" x2="925" y2="400" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+            </g>
+
+            <line x1="95" y1="88" x2="305" y2="88" stroke="#0f766e" stroke-width="1.8" marker-end="url(#seq-arrow-d)"/>
+            <text x="200" y="80" font-size="11" fill="#0f172a" text-anchor="middle">1. POST .../services/set_gps (+ X-Tenant-Id)</text>
+
+            <rect x="225" y="104" width="170" height="52" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+            <text x="310" y="122" font-size="10.5" font-weight="600" fill="#991b1b" text-anchor="middle">2. 强校验 + 审计</text>
+            <text x="310" y="137" font-size="10" fill="#7f1d1d" text-anchor="middle">租户归属 · TSL 100..600000</text>
+            <text x="310" y="150" font-size="10" fill="#7f1d1d" text-anchor="middle">记 PENDING + 挂 Future</text>
+
+            <line x1="310" y1="180" x2="510" y2="180" stroke="#0f766e" stroke-width="1.8" marker-end="url(#seq-arrow-d)"/>
+            <text x="410" y="172" font-size="11" fill="#0f172a" text-anchor="middle">3. 发 .../service/set_gps/invoke</text>
+
+            <line x1="515" y1="208" x2="705" y2="208" stroke="#0f766e" stroke-width="1.8" marker-end="url(#seq-arrow-d)"/>
+            <text x="610" y="200" font-size="11" fill="#0f172a" text-anchor="middle">4. 边缘网关代收 (带 req_id)</text>
+
+            <line x1="710" y1="242" x2="920" y2="242" stroke="#0f766e" stroke-width="1.8" marker-end="url(#seq-arrow-d)"/>
+            <text x="815" y="234" font-size="11" fill="#0f172a" text-anchor="middle">5. 加锁短连 8889 (≤768B)</text>
+
+            <line x1="925" y1="278" x2="715" y2="278" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#seq-arrow-r)"/>
+            <text x="820" y="270" font-size="11" fill="#1e40af" text-anchor="middle">6. 返回单行 JSON {"ok":true}</text>
+
+            <line x1="710" y1="316" x2="520" y2="316" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#seq-arrow-r)"/>
+            <line x1="515" y1="336" x2="315" y2="336" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#seq-arrow-r)"/>
+            <text x="515" y="308" font-size="11" fill="#1e40af" text-anchor="middle">7. 边缘代发 .../service/set_gps/reply (携带 req_id)</text>
+
+            <line x1="310" y1="376" x2="100" y2="376" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#seq-arrow-r)"/>
+            <text x="205" y="368" font-size="11" font-weight="600" fill="#1e40af" text-anchor="middle">8. 唤醒 Future · 更新审计耗时 · 返回 HTTP 200</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PRD Functional Matrix -->
+    <section id="sec-prd">
+      <h2><span class="sec-num">4</span>平台核心功能需求矩阵 (PRD)</h2>
+      <p class="sec-desc">明确云端 PaaS 平台与边缘网关的核心功能模块、优先级与验收标准。</p>
+
+      <div class="callout warn">
+        <strong>安全红线（多租户强隔离）：</strong>所有业务 API 必须通过请求头 <code>X-Tenant-Id</code> 明确指定租户，<code>TenantContextFilter</code> 严禁回退默认租户，缺失时直接返回 HTTP <code>400</code> 拒绝访问；仅放行 VerneMQ 内部回调 <code>/internal/mqtt/*</code>。
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>模块</th>
+              <th>优先级</th>
+              <th>核心功能说明</th>
+              <th>关键技术实现与验收标准</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>多租户 &amp; 项目空间</strong></td>
+              <td><span class="tag tag-p0">P0</span></td>
+              <td>支持按租户（Tenant）隔离产品与规则，按项目空间（Project）隔离设备与数据。</td>
+              <td><code>TenantContextFilter</code> 强制提取 Header；所有 SQL 查询强制带 <code>tenant_id</code>（及可选 <code>project_id</code>）条件。</td>
+            </tr>
+            <tr>
+              <td><strong>产品 &amp; 物模型 (TSL)</strong></td>
+              <td><span class="tag tag-p0">P0</span></td>
+              <td>在线定义产品的 Properties / Events / Services 及参数类型、取值范围、枚举值。</td>
+              <td><code>ThingModelValidator</code> 在指令下发前自动校验，不合法直接拦截（如 <code>interval_ms</code> 越界返回 400）。</td>
+            </tr>
+            <tr>
+              <td><strong>网关-子设备拓扑代理</strong></td>
+              <td><span class="tag tag-p0">P0</span></td>
+              <td>支持 <code>DIRECT</code> / <code>GATEWAY</code> / <code>SUB_DEVICE</code> 三种节点；单网关代理多子设备。</td>
+              <td><code>iot_devices.parent_device_id</code> 绑定挂载关系；VerneMQ Webhook 自动放行网关代管子设备；网关离线触发子设备级联离线。</td>
+            </tr>
+            <tr>
+              <td><strong>设备影子 &amp; 通用时序库</strong></td>
+              <td><span class="tag tag-p0">P0</span></td>
+              <td>增量合并最新上报属性至设备影子，历史属性与事件自动写入时序超表。</td>
+              <td>PostgreSQL JSONB <code>||</code> 增量合并 <code>shadow_reported</code> + Redis 热缓存；TimescaleDB 超表存储属性/事件历史。</td>
+            </tr>
+            <tr>
+              <td><strong>同步化远程指令下发</strong></td>
+              <td><span class="tag tag-p0">P0</span></td>
+              <td>将异步 MQTT 指令封装为同步 HTTP API，支持超时控制与全链路耗时审计。</td>
+              <td><code>req_id</code> + <code>CompletableFuture</code> 等待回执（默认 5s 超时返回 504）；全过程记录至 <code>iot_service_logs</code>。</td>
+            </tr>
+            <tr>
+              <td><strong>异步数据转发引擎</strong></td>
+              <td><span class="tag tag-p0">P0</span></td>
+              <td>租户自助配置转发规则，将标准数据实时推给外部业务系统。</td>
+              <td><code>DataForwardService</code> (<code>@Async</code>) 支持 <code>WEBHOOK</code>（低频告警）与 <code>REDIS_STREAM</code>（高频削峰），故障不阻塞主链路。</td>
+            </tr>
+            <tr>
+              <td><strong>边缘侧南向驱动与解码</strong></td>
+              <td><span class="tag tag-p1">P1</span></td>
+              <td>现场边缘盒子运行 <code>edge-gateway</code>，负责私有硬件协议解码与本地控制。</td>
+              <td>实现 <code>SouthboundDriver</code> SPI；内置 <code>Esp32TcpDriver</code>（8888长连 + 8889互斥锁）与 <code>Esp32ProtocolDecoder</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. MQTT Topic & Auth Spec -->
+    <section id="sec-mqtt">
+      <h2><span class="sec-num">5</span>云端标准 MQTT Topic 与 VerneMQ 鉴权规范</h2>
+      <p class="sec-desc">云端只认唯一一套标准物模型 Topic，设备/网关认证格式统一为 <code>username = {productKey}&amp;{deviceKey}</code>、<code>client_id = {productKey}:{deviceKey}</code>。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>方向</th>
+              <th>用途</th>
+              <th>标准 Topic 格式</th>
+              <th>QoS</th>
+              <th>Retain</th>
+              <th>ACL 权限规则</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>上行</td>
+              <td>属性上报</td>
+              <td><code>sys/{pk}/{dk}/thing/property/post</code></td>
+              <td>1</td>
+              <td>false</td>
+              <td>仅设备自身或其所属 <code>GATEWAY</code> 可 Publish</td>
+            </tr>
+            <tr>
+              <td>上行</td>
+              <td>事件上报</td>
+              <td><code>sys/{pk}/{dk}/thing/event/{eventId}/post</code></td>
+              <td>0 / 1</td>
+              <td>false</td>
+              <td>高频遥测事件用 QoS 0，关键告警事件用 QoS 1</td>
+            </tr>
+            <tr>
+              <td>上行</td>
+              <td>在线态 / LWT</td>
+              <td><code>sys/{pk}/{dk}/thing/status</code></td>
+              <td>1</td>
+              <td>true</td>
+              <td>上线发 <code>online:true</code>，LWT 自动发 <code>online:false</code></td>
+            </tr>
+            <tr>
+              <td>下行</td>
+              <td>服务调用</td>
+              <td><code>sys/{pk}/{dk}/thing/service/{serviceId}/invoke</code></td>
+              <td>1</td>
+              <td>false</td>
+              <td>仅云端后端可 Publish；设备或其 <code>GATEWAY</code> 可 Subscribe</td>
+            </tr>
+            <tr>
+              <td>上行</td>
+              <td>服务回执</td>
+              <td><code>sys/{pk}/{dk}/thing/service/{serviceId}/reply</code></td>
+              <td>1</td>
+              <td>false</td>
+              <td>必须携带原 <code>req_id</code>，后端普通订阅确保必达发起实例</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Data Model & ER Diagram -->
+    <section id="sec-er">
+      <h2><span class="sec-num">6</span>平台通用数据模型与 ER 关系图</h2>
+      <p class="sec-desc">全部 8 张核心表均基于 PostgreSQL 16 + TimescaleDB，零行业业务表耦合。</p>
+
+      <div class="diagram-box" style="margin-bottom: 18px;">
+        <svg viewBox="0 0 1040 340" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">
+          <!-- Tenants -->
+          <rect x="20" y="30" width="180" height="96" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="32" y="54" font-size="12.5" font-weight="700" fill="#1d4ed8">iot_tenants (租户)</text>
+          <text x="32" y="76" font-size="11" fill="#334155">PK tenant_id</text>
+          <text x="32" y="94" font-size="11" fill="#334155">name · status</text>
+          <text x="32" y="112" font-size="11" fill="#64748b">created_at</text>
+
+          <!-- Projects -->
+          <rect x="260" y="20" width="200" height="106" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="272" y="44" font-size="12.5" font-weight="700" fill="#1d4ed8">iot_projects (项目空间)</text>
+          <text x="272" y="66" font-size="11" fill="#334155">PK project_id</text>
+          <text x="272" y="84" font-size="11" fill="#334155">FK tenant_id</text>
+          <text x="272" y="102" font-size="11" fill="#334155">name · description</text>
+
+          <!-- Products -->
+          <rect x="260" y="160" width="200" height="118" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="272" y="184" font-size="12.5" font-weight="700" fill="#0f766e">iot_products (产品/TSL)</text>
+          <text x="272" y="206" font-size="11" fill="#334155">PK product_key</text>
+          <text x="272" y="224" font-size="11" fill="#334155">FK tenant_id</text>
+          <text x="272" y="242" font-size="11" fill="#334155">node_type (DIRECT/GW/SUB)</text>
+          <text x="272" y="260" font-size="11" fill="#0f766e" font-weight="600">thing_model (JSONB)</text>
+
+          <!-- Devices -->
+          <rect x="520" y="46" width="240" height="178" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+          <text x="532" y="70" font-size="12.5" font-weight="700" fill="#92400e">iot_devices (通用设备 &amp; 影子)</text>
+          <text x="532" y="92" font-size="11" fill="#334155">PK device_id ({pk}:{dk})</text>
+          <text x="532" y="110" font-size="11" fill="#334155">FK tenant_id · project_id · product_key</text>
+          <text x="532" y="128" font-size="11" fill="#b45309" font-weight="600">FK parent_device_id (自关联网关)</text>
+          <text x="532" y="146" font-size="11" fill="#334155">device_secret · enabled · online_status</text>
+          <text x="532" y="164" font-size="11" fill="#334155">shadow_reported (JSONB)</text>
+          <text x="532" y="182" font-size="11" fill="#334155">shadow_desired (JSONB) · tags</text>
+          <text x="532" y="200" font-size="11" fill="#64748b">last_seen_at</text>
+
+          <!-- Rules -->
+          <rect x="20" y="184" width="180" height="126" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="32" y="208" font-size="12.5" font-weight="700" fill="#5b21b6">iot_forward_rules</text>
+          <text x="32" y="230" font-size="11" fill="#334155">PK rule_id · FK tenant_id</text>
+          <text x="32" y="248" font-size="11" fill="#334155">project_id · product_key</text>
+          <text x="32" y="266" font-size="11" fill="#334155">message_type · event_id</text>
+          <text x="32" y="284" font-size="11" fill="#5b21b6" font-weight="600">WEBHOOK / REDIS_STREAM</text>
+
+          <!-- Hypertables & Audit -->
+          <rect x="810" y="20" width="210" height="86" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+          <text x="822" y="44" font-size="12" font-weight="700" fill="#0f172a">iot_property_logs (超表)</text>
+          <text x="822" y="64" font-size="10.5" fill="#475569">ts · tenant/project/pk/dk</text>
+          <text x="822" y="82" font-size="10.5" fill="#475569">property_id · num/text/json</text>
+
+          <rect x="810" y="126" width="210" height="86" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+          <text x="822" y="150" font-size="12" font-weight="700" fill="#0f172a">iot_event_logs (超表)</text>
+          <text x="822" y="170" font-size="10.5" fill="#475569">ts · tenant/project/pk/dk</text>
+          <text x="822" y="188" font-size="10.5" fill="#475569">event_id · level · payload</text>
+
+          <rect x="810" y="232" width="210" height="86" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+          <text x="822" y="256" font-size="12" font-weight="700" fill="#0f172a">iot_service_logs (审计)</text>
+          <text x="822" y="276" font-size="10.5" fill="#475569">PK req_id · service_id</text>
+          <text x="822" y="294" font-size="10.5" fill="#475569">status · latency_ms · result</text>
+
+          <!-- Relations -->
+          <line x1="200" y1="68" x2="260" y2="68" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="200" y1="100" x2="260" y2="210" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="110" y1="126" x2="110" y2="184" stroke="#7c3aed" stroke-width="1.5"/>
+          <line x1="460" y1="76" x2="520" y2="100" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="460" y1="210" x2="520" y2="148" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="760" y1="90" x2="810" y2="62" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <line x1="760" y1="140" x2="810" y2="168" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <line x1="760" y1="190" x2="810" y2="270" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 7. REST API Contract -->
+    <section id="sec-api">
+      <h2><span class="sec-num">7</span>平台 REST API 接口契约</h2>
+      <p class="sec-desc">以下所有 <code>/api/v1/**</code> 接口均强制要求携带请求头 <code>X-Tenant-Id</code>（可选 <code>X-Project-Id</code> 进一步缩小作用域）。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>方法</th>
+              <th>接口路径</th>
+              <th>功能说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag tag-get">GET</span></td>
+              <td><code>/api/v1/projects</code></td>
+              <td>查询当前租户下的项目空间列表</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-post">POST</span></td>
+              <td><code>/api/v1/projects</code></td>
+              <td>在当前租户下新建项目空间</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-get">GET</span></td>
+              <td><code>/api/v1/products</code></td>
+              <td>查询当前租户下的产品列表及完整 TSL 物模型</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-post">POST</span></td>
+              <td><code>/api/v1/products</code></td>
+              <td>创建新产品并校验保存物模型 JSON (<code>DIRECT</code> / <code>GATEWAY</code> / <code>SUB_DEVICE</code>)</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-get">GET</span></td>
+              <td><code>/api/v1/devices</code></td>
+              <td>查询设备列表、在线状态、网关归属及最新设备影子 (<code>shadow_reported</code>)</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-post">POST</span></td>
+              <td><code>/api/v1/devices</code></td>
+              <td>注册新设备（支持指定 <code>parent_device_id</code> 挂载至边缘网关）</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-get">GET</span></td>
+              <td><code>/api/v1/gateways/{pk}/{dk}/sub-devices</code></td>
+              <td>查询指定边缘网关下挂载的全部子设备拓扑与在线状态</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-post">POST</span></td>
+              <td><code>/api/v1/products/{pk}/devices/{dk}/services/{serviceId}</code></td>
+              <td>按产品 TSL 自动校验参数并下发远程服务指令，同步等待设备回执</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-get">GET</span></td>
+              <td><code>/api/v1/events</code></td>
+              <td>查询通用事件日志（支持按 <code>eventId</code> 过滤）</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-get">GET</span> / <span class="tag tag-post">POST</span> / <span class="tag tag-del">DEL</span></td>
+              <td><code>/api/v1/rules</code> · <code>/api/v1/rules/{ruleId}</code></td>
+              <td>动态管理数据转发规则（配置 <code>WEBHOOK</code> 或 <code>REDIS_STREAM</code> 目标）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. Edge Driver Spec -->
+    <section id="sec-edge">
+      <h2><span class="sec-num">8</span>边缘侧首个产品适配规范（ESP32-S3/C3 RID 侦测站）</h2>
+      <p class="sec-desc">所有硬件私有协议的细节与坑点全部收敛在 <code>edge-gateway</code> 模块内消化，不向云端泄漏一行私有逻辑。</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span class="dot dot-teal"></span>数据口 (TCP 8888) 边缘清洗规则</div>
+          <p>
+            • <strong>空 SN 兜底</strong>：当 4G 模组未就绪导致 <code>SN == ""</code> 时，自动回退使用边缘配置的子设备 <code>deviceKey</code>。<br/>
+            • <strong>GPS 脏数据过滤</strong>：<code>fixq == 0</code> 或经纬度为 <code>null</code> 时就地丢弃，不污染云端设备影子坐标；有效定位拼接 <code>date + time</code> 转为标准 UTC。<br/>
+            • <strong>新旧国标语义拆分</strong>：依据 <code>standard</code> 将同名字段 <code>drone_class</code> 拆分为 <code>weight_class</code>（GB 46750-2025 重量等级）与 <code>ua_type</code>（GB 42590-2023 航空器类型）。<br/>
+            • <strong>异常状态告警</strong>：识别 <code>紧急</code> / <code>RID故障</code> / <code>紧急RID故障</code>，额外上报 <code>ERROR</code> 级 <code>rid_abnormal_status</code> 事件。
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-amber"></span>控制口 (TCP 8889) 边缘保护机制</div>
+          <p>
+            • <strong>并发连接保护</strong>：固件 8889 最多仅允许 2 个客户端同时连接，<code>Esp32TcpDriver</code> 采用设备级 <code>ReentrantLock</code> 串行短连、用完即关。<br/>
+            • <strong>指令长度保护</strong>：下发前校验单行 UTF-8 字节数 <code>≤ 768</code> 字节，超限直接返回错误。<br/>
+            • <strong>指令翻译</strong>：将云端标准 <code>{"req_id":"...","service":"set_gps","params":{"interval_ms":10000}}</code> 翻译为固件格式 <code>{"cmd":"set_gps","interval_ms":10000}\n</code>，并将回执重新封装 <code>req_id</code> 返回云端。
+          </p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>未来扩展新硬件只需两步：</strong>① 在 <code>edge-gateway</code> 中新增一个 <code>SouthboundDriver</code> 实现类（如 Modbus / 雷达驱动）；② 在云端调用 <code>POST /api/v1/products</code> 注册新产品的 TSL 物模型并配一条转发规则——<strong>云端平台代码一行不用改</strong>。
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Highlight active sidebar link on scroll
+  const navLinks = document.querySelectorAll('.nav-link');
+  const sections = Array.from(navLinks).map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+  window.addEventListener('scroll', () => {
+    let current = sections[0]?.id;
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= 140) current = sec.id;
+    }
+    navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + current));
+  });
+</script>
+</body>
+</html>

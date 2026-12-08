@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>低空安防 · 反制无人机态势感知业务平台</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --teal: #0f766e;
+      --teal-soft: #ccfbf1;
+      --sidebar-bg: #0b1120;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .app { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      border-right: 1px solid #1e293b;
+      z-index: 30;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 18px 16px 16px; border-bottom: 1px solid #1e293b;
+    }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .logo-title { font-size: 14px; font-weight: 700; color: #fff; }
+    .logo-sub { font-size: 11px; color: #94a3b8; }
+
+    .menu { padding: 12px 10px; flex: 1; overflow-y: auto; }
+    .menu-group { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; padding: 10px 10px 6px; }
+    .menu-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 11px; border-radius: 8px; color: #cbd5e1;
+      cursor: pointer; margin-bottom: 3px; transition: all 0.15s; user-select: none;
+    }
+    .menu-item-left { display: flex; align-items: center; gap: 9px; }
+    .menu-item:hover { background: #1e293b; color: #fff; }
+    .menu-item.active { background: #2563eb; color: #fff; font-weight: 600; }
+    .menu-badge {
+      background: #ef4444; color: #fff; font-size: 11px; font-weight: 700;
+      padding: 0 7px; border-radius: 999px; line-height: 18px;
+    }
+
+    .sidebar-foot {
+      padding: 14px 16px; border-top: 1px solid #1e293b; font-size: 12px; color: #94a3b8;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot-green { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.22); }
+    .dot-gray { background: #64748b; }
+
+    /* Workspace */
+    .workspace { display: flex; flex-direction: column; min-width: 0; position: relative; }
+    .topbar {
+      height: 56px; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .topbar.hidden { display: none; }
+    .page-title { font-size: 16px; font-weight: 700; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .scope-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 10px; font-size: 12.5px;
+    }
+    .scope-pill label { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+    .scope-pill select { border: none; background: transparent; font-weight: 600; color: var(--text); outline: none; cursor: pointer; }
+
+    .content { padding: 20px 24px 36px; flex: 1; }
+    .content.fullscreen { padding: 0; height: 100vh; overflow: hidden; background: #0b1120; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ==================== Fullscreen Tactical Command Screen (1:1 Glassmorphism Canvas) ==================== */
+    .tactical-root {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: #0b1120;
+      color: #e2e8f0;
+      user-select: none;
+    }
+    #tacticalMap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 4px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 4px; }
+
+    .hud-header {
+      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 15;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-header > * { pointer-events: auto; }
+    .hud-brand {
+      padding: 9px 15px; display: flex; align-items: center; gap: 11px;
+    }
+    .hud-radar-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(34, 211, 238, 0.4);
+      display: grid; place-items: center; color: #22d3ee; flex-shrink: 0;
+    }
+    .hud-kpi {
+      padding: 8px 16px; display: flex; align-items: center; gap: 18px;
+    }
+    .hud-kpi-div { width: 1px; height: 24px; background: rgba(51, 65, 85, 0.75); }
+    .hud-actions {
+      padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .hud-btn {
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .hud-btn-dark {
+      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(71, 85, 105, 0.65);
+    }
+    .hud-btn-dark:hover { background: #334155; }
+    .hud-btn-alarm {
+      background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.42);
+    }
+    .hud-btn-alarm:hover { background: rgba(244, 63, 94, 0.32); }
+
+    .hud-left {
+      position: absolute; top: 82px; left: 12px; z-index: 15; width: 278px;
+      max-height: calc(100vh - 102px); display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-left > * { pointer-events: auto; }
+
+    .hud-right {
+      position: absolute; top: 82px; right: 12px; z-index: 15; width: 318px;
+      max-height: calc(100vh - 102px); display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-right > * { pointer-events: auto; }
+
+    .hud-sec-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+    }
+    .hud-sec-title {
+      display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.04em; color: #e2e8f0;
+    }
+    .bar-accent { width: 4px; height: 14px; border-radius: 999px; display: inline-block; }
+
+    .dev-card {
+      padding: 10px; border-radius: 9px; background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(51, 65, 85, 0.8); margin-bottom: 8px; transition: border-color 0.15s;
+    }
+    .dev-card:last-child { margin-bottom: 0; }
+    .dev-card:hover { border-color: rgba(34, 211, 238, 0.45); }
+    .dev-card.offline { opacity: 0.65; }
+
+    .drone-card {
+      padding: 9px 10px; border-radius: 9px; cursor: pointer; margin-bottom: 7px;
+      background: rgba(30, 41, 59, 0.68); border: 1px solid rgba(51, 65, 85, 0.75); transition: all 0.15s;
+    }
+    .drone-card:last-child { margin-bottom: 0; }
+    .drone-card:hover { border-color: rgba(34, 211, 238, 0.5); }
+    .drone-card.selected { background: rgba(8, 51, 68, 0.6); border-color: rgba(34, 211, 238, 0.75); }
+    .drone-card.alarm { background: rgba(76, 5, 25, 0.58); border-color: rgba(244, 63, 94, 0.75); }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .detail-cell {
+      background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(51, 65, 85, 0.55);
+      border-radius: 8px; padding: 7px 9px;
+    }
+    .detail-cell.span2 { grid-column: span 2; }
+    .detail-k { font-size: 10.5px; color: #94a3b8; }
+    .detail-v { font-size: 12px; color: #f1f5f9; font-weight: 600; margin-top: 2px; }
+
+    @keyframes alarmPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65), 0 8px 25px rgba(220, 38, 38, 0.4);
+        border-color: rgba(248, 113, 113, 0.9);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0), 0 8px 25px rgba(220, 38, 38, 0.2);
+        border-color: rgba(239, 68, 68, 0.4);
+      }
+    }
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .pulse-dot { animation: dotPulse 1.4s infinite; }
+
+    .alarm-banner-wrap {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 25; display: none; max-width: calc(100% - 640px); min-width: 440px;
+    }
+    .alarm-banner-wrap.show { display: block; }
+    .alarm-banner {
+      animation: alarmPulse 1.6s infinite;
+      background: rgba(76, 5, 25, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid #f43f5e; border-radius: 12px; padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      color: #ffe4e6; font-size: 12.5px;
+    }
+
+    /* Standard Business Panels */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-title { font-size: 14.5px; font-weight: 700; }
+    .panel-body { padding: 16px 18px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 800; margin: 4px 0 2px; }
+    .kpi-sub { font-size: 12px; color: var(--text-2); }
+
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], select, textarea {
+      border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px;
+      font-size: 13px; color: var(--text); background: #fff; outline: none; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 13px; border-radius: 7px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: var(--danger-soft); }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: var(--surface-2); color: var(--text-2); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-green { background: var(--success-soft); color: var(--success); }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-red { background: var(--danger-soft); color: var(--danger); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+    .b-gray { background: #e2e8f0; color: #475569; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #0f172a;
+    }
+
+    .sub-tabs { display: flex; gap: 6px; }
+    .sub-tab { padding: 8px 14px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+    .sub-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .switch { position: relative; display: inline-block; width: 34px; height: 19px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: 0.2s; }
+    .slider:before { content: ""; position: absolute; width: 13px; height: 13px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(15px); }
+
+    /* Overlay / Drawer / Modal */
+    .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); display: none; z-index: 50; }
+    .overlay.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: -720px; width: 700px; max-width: 96vw; height: 100vh;
+      background: #fff; z-index: 60; display: flex; flex-direction: column;
+      box-shadow: -8px 0 30px rgba(15, 23, 42, 0.25); transition: right 0.22s ease;
+    }
+    .drawer.open { right: 0; }
+    .drawer-head { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+
+    .modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 500px; max-width: 92vw; background: #fff; border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); z-index: 70; display: none;
+    }
+    .modal.open { display: block; }
+    .modal-head { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .modal-body { padding: 16px 20px; }
+    .modal-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    .form-row { margin-bottom: 12px; }
+    .form-row label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+    .form-row input, .form-row select, .form-row textarea { width: 100%; }
+
+    .toast-wrap {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .toast-item {
+      padding: 9px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); backdrop-filter: blur(8px);
+      transition: all 0.25s;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">UAV</div>
+      <div>
+        <div class="logo-title">低空安防态势平台</div>
+        <div class="logo-sub">反制无人机监测与防御</div>
+      </div>
+    </div>
+
+    <div class="menu">
+      <div class="menu-group">态势指挥</div>
+      <div class="menu-item active" data-view="command" onclick="nav('command', '低空实时态势大屏')">
+        <span class="menu-item-left"><span>🎯</span><span>实时态势大屏</span></span>
+      </div>
+      <div class="menu-item" data-view="alerts" onclick="nav('alerts', '业务告警与工单闭环')">
+        <span class="menu-item-left"><span>🚨</span><span>告警中心</span></span>
+        <span class="menu-badge" id="navAlertCount">1</span>
+      </div>
+
+      <div class="menu-group">航迹与空域</div>
+      <div class="menu-item" data-view="flights" onclick="nav('flights', '架次管理与轨迹回放')">
+        <span class="menu-item-left"><span>✈️</span><span>架次与轨迹回放</span></span>
+      </div>
+      <div class="menu-item" data-view="geofences" onclick="nav('geofences', '电子围栏与空域管理')">
+        <span class="menu-item-left"><span>🛡️</span><span>电子围栏空域</span></span>
+      </div>
+
+      <div class="menu-group">合规与运维</div>
+      <div class="menu-item" data-view="lists" onclick="nav('lists', '黑白名单与机型词库')">
+        <span class="menu-item-left"><span>📋</span><span>黑白名单与机型库</span></span>
+      </div>
+      <div class="menu-item" data-view="stations" onclick="nav('stations', '侦测站点与统计分析')">
+        <span class="menu-item-left"><span>📡</span><span>侦测站点与统计</span></span>
+      </div>
+    </div>
+
+    <div class="sidebar-foot">
+      <div style="color:#e2e8f0;font-weight:600;margin-bottom:4px;">实时数据流</div>
+      <div><span class="dot dot-green"></span>WS 实时推送 · 1Hz</div>
+      <div style="margin-top:3px;font-size:11px;color:#64748b;">WGS-84 / CGCS2000</div>
+    </div>
+  </aside>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <header class="topbar hidden" id="stdTopbar">
+      <div class="page-title" id="topTitle">低空实时态势大屏</div>
+      <div class="topbar-right">
+        <div class="scope-pill">
+          <label>防区空间</label>
+          <select onchange="showToast('已切换防区：' + this.options[this.selectedIndex].text, 'info')">
+            <option>低空安防示范区</option>
+            <option>高新园区周界防护</option>
+          </select>
+        </div>
+        <div class="scope-pill"><label>值班员</label><strong style="font-size:12.5px;">张值班</strong></div>
+      </div>
+    </header>
+
+    <main class="content fullscreen" id="mainContent">
+      <!-- ==================== 1. 全屏 2D 战术 GIS 实时态势大屏 (1:1 复刻目标风格) ==================== -->
+      <div id="view-command" class="view active">
+        <div class="tactical-root" id="tacticalRoot">
+          <canvas id="tacticalMap"></canvas>
+          <div id="amapContainer" style="position:absolute;inset:0;width:100%;height:100%;display:none;z-index:2;"></div>
+
+          <!-- 顶部悬浮三段式标题与 KPI 栏 -->
+          <div class="hud-header">
+            <!-- 左侧标题 + WS 状态 -->
+            <div class="glass-panel hud-brand">
+              <div class="hud-radar-icon">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 4a6 6 0 106 6 6 6 0 00-6-6zm0 4a2 2 0 102 2 2 2 0 00-2-2zm0 0l6-6" />
+                </svg>
+              </div>
+              <div>
+                <div style="font-size:14.5px;font-weight:700;color:#f1f5f9;display:flex;align-items:center;gap:6px;">
+                  <span>低空安防 · 反制无人机态势感知大屏</span>
+                  <span class="font-mono" style="font-size:10.5px;padding:1px 6px;border-radius:4px;background:rgba(6,182,212,0.2);color:#67e8f9;border:1px solid rgba(34,211,238,0.3);">RID V1.0</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#94a3b8;margin-top:2px;">
+                  <span style="display:inline-flex;align-items:center;gap:5px;color:#34d399;font-weight:600;">
+                    <span class="pulse-dot" style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;"></span>
+                    WS 实时连接中 · 1Hz
+                  </span>
+                  <span style="color:#475569;">|</span>
+                  <span id="liveClock" class="font-mono" style="color:#cbd5e1;">2026-11-29 12:48:00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 中间核心 KPI 指标卡 -->
+            <div class="glass-panel hud-kpi">
+              <div style="display:flex;align-items:center;gap:9px;">
+                <span style="font-size:11.5px;color:#94a3b8;">在线 / 离线设备</span>
+                <span class="font-mono" style="font-size:17px;font-weight:700;">
+                  <span id="kpiOnline" style="color:#34d399;">2</span>
+                  <span style="color:#64748b;margin:0 2px;">/</span>
+                  <span id="kpiOffline" style="color:#94a3b8;">1</span>
+                </span>
+              </div>
+              <div class="hud-kpi-div"></div>
+              <div style="display:flex;align-items:center;gap:9px;">
+                <span style="font-size:11.5px;color:#94a3b8;">当前空域目标</span>
+                <span id="kpiActiveDrones" class="font-mono" style="font-size:17px;font-weight:700;color:#22d3ee;">3</span>
+              </div>
+              <div class="hud-kpi-div"></div>
+              <div style="display:flex;align-items:center;gap:9px;">
+                <span style="font-size:11.5px;color:#94a3b8;">今日告警次数</span>
+                <span id="kpiAlarmCount" class="font-mono" style="font-size:17px;font-weight:700;color:#fb7185;">1</span>
+              </div>
+            </div>
+
+            <!-- 右侧地图模式切换与模拟控制按钮 -->
+            <div class="glass-panel hud-actions">
+              <div style="display:inline-flex;background:#0f172a;border:1px solid rgba(71,85,105,0.7);border-radius:8px;padding:2px;">
+                <button id="btnMapTactical" class="hud-btn" style="padding:4px 10px;border:none;background:#2563eb;color:#fff;border-radius:6px;" onclick="switchMapEngine('tactical')">战术底图</button>
+                <button id="btnMapAmap" class="hud-btn" style="padding:4px 10px;border:none;background:transparent;color:#cbd5e1;border-radius:6px;" onclick="switchMapEngine('amap')">高德地图</button>
+              </div>
+              <select id="amapStyleSel" style="display:none;padding:4px 8px;font-size:11.5px;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:7px;" onchange="changeAmapStyle(this.value)">
+                <option value="amap://styles/darkblue">高德 · 幻影黑</option>
+                <option value="amap://styles/grey">高德 · 雅士灰</option>
+                <option value="amap://styles/normal">高德 · 标准</option>
+                <option value="satellite">高德 · 卫星影像</option>
+              </select>
+              <button id="btnAmapKeyCfg" class="hud-btn hud-btn-dark" style="display:none;padding:5px 9px;" onclick="openAmapConfigModal()" title="配置高德地图 Key">⚙ Key</button>
+              <button id="btnToggleSim" class="hud-btn hud-btn-dark" onclick="toggleSim()">
+                <span id="simStatusDot" style="width:7px;height:7px;border-radius:50%;background:#22d3ee;display:inline-block;"></span>
+                <span id="simBtnText">暂停模拟</span>
+              </button>
+              <button class="hud-btn hud-btn-alarm" onclick="triggerDemoAlarm()">
+                ⚠ 模拟禁飞区闯入告警
+              </button>
+            </div>
+          </div>
+
+          <!-- 左侧悬浮：RID 侦测设备状态 + WGS-84 图例 -->
+          <div class="hud-left">
+            <div class="glass-panel" style="padding:13px;display:flex;flex-direction:column;max-height:calc(100vh - 255px);">
+              <div class="hud-sec-head">
+                <div class="hud-sec-title"><span class="bar-accent" style="background:#22d3ee;"></span>RID 侦测设备状态</div>
+                <span class="font-mono" style="font-size:11px;color:#94a3b8;" id="devTotalLabel">共 3 台</span>
+              </div>
+              <div id="hudDeviceList" class="custom-scroll" style="overflow-y:auto;padding-right:2px;"></div>
+            </div>
+
+            <div class="glass-panel" style="padding:11px 13px;font-size:11px;color:#cbd5e1;">
+              <div style="color:#94a3b8;font-weight:600;margin-bottom:7px;">图例说明 (WGS-84)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;">
+                <div style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:50%;background:#34d399;border:1px solid #a7f3d0;"></span>RID 在线设备</div>
+                <div style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:50%;background:#64748b;"></span>RID 离线设备</div>
+                <div style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:50%;background:#22d3ee;"></span>正常巡航目标</div>
+                <div style="display:flex;align-items:center;gap:6px;"><span class="pulse-dot" style="width:9px;height:9px;border-radius:50%;background:#f43f5e;"></span>禁飞区闯入告警</div>
+                <div style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:2px;background:#fbbf24;"></span>飞手(遥控器)</div>
+                <div style="display:flex;align-items:center;gap:6px;"><span style="width:12px;border-top:2px dashed #fb7185;"></span>核心禁飞区</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧悬浮：空域实时目标列表 + 目标详情参数卡片 -->
+          <div class="hud-right">
+            <div class="glass-panel" style="padding:13px;">
+              <div class="hud-sec-head">
+                <div class="hud-sec-title"><span class="bar-accent" style="background:#34d399;"></span>空域实时目标列表</div>
+                <span style="font-size:11px;color:#94a3b8;">点击目标定位</span>
+              </div>
+              <div id="hudDroneList" class="custom-scroll" style="max-height:220px;overflow-y:auto;padding-right:2px;"></div>
+            </div>
+
+            <div id="hudDetailCard" class="glass-panel custom-scroll" style="padding:13px;overflow-y:auto;display:none;">
+              <div class="hud-sec-head">
+                <div class="hud-sec-title"><span class="bar-accent" style="background:#fbbf24;"></span>目标详情参数</div>
+                <button onclick="closeHudDetail()" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:13px;">✕</button>
+              </div>
+              <div id="hudDetailContent"></div>
+            </div>
+          </div>
+
+          <!-- 底部居中：禁飞区闯入告警脉冲横幅 -->
+          <div id="alarmBannerWrap" class="alarm-banner-wrap">
+            <div class="alarm-banner">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="pulse-dot" style="width:10px;height:10px;border-radius:50%;background:#f43f5e;display:inline-block;flex-shrink:0;"></span>
+                <div>
+                  <span style="color:#fda4af;font-weight:700;">【禁飞区闯入告警】</span>
+                  目标 SN: <span id="alarmBannerSn" class="font-mono" style="color:#fff;text-decoration:underline;">--</span>
+                  已闯入核心禁飞区！距中心 <span id="alarmBannerDist" class="font-mono" style="color:#fcd34d;font-weight:700;">--</span> 米
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
+                <button class="hud-btn" style="background:#f43f5e;color:#fff;border:none;padding:5px 11px;" onclick="locateAlarmTarget()">定位目标</button>
+                <button class="hud-btn" style="background:rgba(136,19,55,0.85);color:#fecdd3;border:1px solid #be123c;padding:5px 10px;" onclick="nav('alerts', '业务告警与工单闭环')">处置工单</button>
+                <button class="hud-btn" style="background:transparent;color:#fda4af;border:1px solid #9f1239;padding:5px 9px;" onclick="dismissAlarmBanner()">忽略</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 2. 告警中心与工单闭环 ==================== -->
+      <div id="view-alerts" class="view">
+        <div class="kpi-grid" id="alertKpis"></div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="toolbar">
+              <select id="alertStatusFilter" onchange="renderAlerts()">
+                <option value="">全部工单状态</option>
+                <option value="OPEN">待确认</option>
+                <option value="ACK">处置中</option>
+                <option value="RESOLVED">已消警</option>
+              </select>
+              <select id="alertSeverityFilter" onchange="renderAlerts()">
+                <option value="">全部级别</option>
+                <option value="CRITICAL">严重 (CRITICAL)</option>
+                <option value="WARN">警告 (WARN)</option>
+              </select>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">已开启同架次防风暴去重：同一架次同类型告警自动合并计数</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>工单号 / 时间</th><th>告警类型</th><th>级别</th><th>关联架次 / 目标</th><th>合并命中帧数</th><th>状态 / 处置记录</th><th>操作</th></tr>
+              </thead>
+              <tbody id="alertsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 3. 架次管理与轨迹回放 ==================== -->
+      <div id="view-flights" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="toolbar">
+              <input type="text" id="flightKw" placeholder="搜索架次号 / 无人机 SN / 机型..." oninput="renderFlights()" style="width:230px;" />
+              <select id="flightStatusSel" onchange="renderFlights()">
+                <option value="">全部状态</option>
+                <option value="ACTIVE">在空 (ACTIVE)</option>
+                <option value="FINISHED">已归档 (FINISHED)</option>
+              </select>
+              <select id="flightStdSel" onchange="renderFlights()">
+                <option value="">全部国标</option>
+                <option value="GB 46750-2025">GB 46750-2025</option>
+                <option value="GB 42590-2023">GB 42590-2023</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>架次号</th><th>无人机 SN / 机型</th><th>标准 / 分类</th><th>合规身份</th><th>相对高 / 地速</th><th>协议 / 信号</th><th>状态</th><th>操作</th></tr>
+              </thead>
+              <tbody id="flightsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 4. 电子围栏与空域管理 ==================== -->
+      <div id="view-geofences" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">电子围栏与空域管控规则</div>
+            <button class="btn btn-primary" onclick="openFenceModal()">+ 新建空域围栏</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>围栏名称 / ID</th><th>空域类型</th><th>形状 / WGS-84 坐标</th><th>限高阈值</th><th>生效时段</th><th>启用</th><th>操作</th></tr></thead>
+              <tbody id="fencesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 5. 黑白名单与机型词库 ==================== -->
+      <div id="view-lists" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="sub-tabs">
+              <div class="sub-tab active" id="listTabWb" onclick="switchListTab('wb')">黑白名单管理</div>
+              <div class="sub-tab" id="listTabDict" onclick="switchListTab('dict')">机型前缀字典库 (SN 前 8 位)</div>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary" id="btnAddWb" onclick="openModal('modalWb')">+ 新增名单</button>
+              <button class="btn btn-primary" id="btnAddModel" style="display:none;" onclick="openModal('modalModel')">+ 新增机型映射</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="wbTableWrap">
+            <table>
+              <thead><tr><th>名单类型</th><th>匹配标识 (SN / 登记号)</th><th>所属单位 / 备注</th><th>有效期</th><th>操作</th></tr></thead>
+              <tbody id="wbBody"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap" id="dictTableWrap" style="display:none;">
+            <table>
+              <thead><tr><th>SN 前 8 位前缀</th><th>厂商</th><th>映射机型</th><th>默认重量等级</th><th>操作</th></tr></thead>
+              <tbody id="dictBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 6. 侦测站点运维与统计 ==================== -->
+      <div id="view-stations" class="view">
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">今日侦测总架次</div><div class="kpi-val">48</div><div class="kpi-sub">较昨日 +14%</div></div>
+          <div class="kpi-card"><div class="kpi-label">新国标 (GB 46750) 占比</div><div class="kpi-val" style="color:var(--primary);">71%</div><div class="kpi-sub">旧国标 GB 42590 占 29%</div></div>
+          <div class="kpi-card"><div class="kpi-label">实名登记合规率</div><div class="kpi-val" style="color:var(--success);">83.3%</div><div class="kpi-sub">未实名/匿名目标 8 架次</div></div>
+          <div class="kpi-card"><div class="kpi-label">今日触发业务告警</div><div class="kpi-val" style="color:var(--danger);" id="statAlarmVal">3</div><div class="kpi-sub">已消警闭环 1 条</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">RID 侦测站点运行状态</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>设备编号 / 名称</th><th>WGS-84 坐标</th><th>侦测半径</th><th>CPU 温度 / 信号</th><th>固件版本</th><th>在线状态</th><th>操作</th></tr></thead>
+              <tbody id="stationsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="closeOverlays()"></div>
+
+<!-- Playback Drawer -->
+<div class="drawer" id="playbackDrawer">
+  <div class="drawer-head">
+    <div>
+      <div style="font-weight:700;font-size:15px;" id="pbTitle">轨迹回放</div>
+      <div style="font-size:12px;color:var(--muted);" id="pbSub"></div>
+    </div>
+    <button class="btn btn-sm" onclick="closeOverlays()">✕ 关闭</button>
+  </div>
+  <div class="drawer-body">
+    <div style="background:#0b1120;border-radius:10px;padding:12px;margin-bottom:14px;">
+      <svg id="pbSvg" viewBox="0 0 640 280" style="width:100%;height:auto;display:block;"></svg>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;background:var(--surface-2);padding:10px 12px;border-radius:8px;border:1px solid var(--border);">
+      <button class="btn btn-primary btn-sm" id="btnPbPlay" onclick="togglePlayback()">▶ 播放</button>
+      <input type="range" id="pbSlider" min="0" max="10" value="0" style="flex:1;" oninput="setPlaybackIndex(Number(this.value))" />
+      <select id="pbSpeed" style="padding:4px 6px;font-size:12px;"><option value="700">1x</option><option value="350">2x</option><option value="180">4x</option></select>
+      <span id="pbStepLabel" style="font-size:12px;font-weight:600;min-width:56px;text-align:right;">1 / 1</span>
+    </div>
+    <div id="pbMetrics" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;"></div>
+    <pre id="pbRawJson" style="margin:0;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:11.5px;overflow-x:auto;"></pre>
+  </div>
+</div>
+
+<!-- Modal: Handle Alert -->
+<div class="modal" id="modalHandleAlert">
+  <div class="modal-head"><span>告警工单处置</span><button class="btn btn-sm" onclick="closeOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div id="handleAlertSummary" style="margin-bottom:12px;padding:10px;background:var(--surface-2);border-radius:8px;font-size:12.5px;"></div>
+    <div class="form-row"><label>更新状态</label><select id="handleAlertStatus"><option value="ACK">处置中（已派发核查）</option><option value="RESOLVED">已消警（处置完成归档）</option></select></div>
+    <div class="form-row"><label>处置记录</label><textarea id="handleAlertNote" rows="3" placeholder="填写核查结果或劝离措施"></textarea></div>
+  </div>
+  <div class="modal-foot"><button class="btn" onclick="closeOverlays()">取消</button><button class="btn btn-primary" onclick="submitAlertHandle()">提交处置</button></div>
+</div>
+
+<!-- Modal: New Fence (支持圆形/多边形地图点选 + WGS-84 坐标录入) -->
+<div class="modal" id="modalFence" style="width:620px;">
+  <div class="modal-head"><span>新建电子围栏 (WGS-84)</span><button class="btn btn-sm" onclick="closeOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;">
+      <div class="form-row"><label>围栏名称</label><input type="text" id="newFenceName" placeholder="如：南区核心禁飞区" /></div>
+      <div class="form-row">
+        <label>空域类型</label>
+        <select id="newFenceType" onchange="renderFenceMiniCanvas()">
+          <option value="NO_FLY">禁飞区 (NO_FLY)</option>
+          <option value="ALT_LIMIT">限高区 (ALT_LIMIT)</option>
+          <option value="WARN">警戒区 (WARN)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>围栏形状</label>
+        <select id="newFenceShape" onchange="onFenceShapeChange()">
+          <option value="CIRCLE">圆形 (圆心+半径)</option>
+          <option value="POLYGON">多边形 (闭合顶点)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 交互式小画布选点 -->
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px;color:var(--text-2);">
+        <span id="fenceDrawHint">点击下方地图设置圆心位置（自动换算 WGS-84 坐标）</span>
+        <div class="toolbar" id="polyToolBtns" style="display:none;">
+          <button class="btn btn-sm" onclick="undoFencePoint()">↩ 撤销一点</button>
+          <button class="btn btn-sm btn-danger" onclick="clearFencePoints()">清空重画</button>
+        </div>
+      </div>
+      <canvas id="fenceDrawCanvas" width="580" height="190" style="width:100%;height:190px;background:#0b1120;border-radius:8px;border:1px solid #334155;cursor:crosshair;display:block;"></canvas>
+    </div>
+
+    <!-- 圆形坐标输入 -->
+    <div id="fenceCircleFields" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+      <div class="form-row"><label>圆心纬度 (lat)</label><input type="number" step="0.000001" id="newFenceLat" value="31.230416" oninput="renderFenceMiniCanvas()" /></div>
+      <div class="form-row"><label>圆心经度 (lng)</label><input type="number" step="0.000001" id="newFenceLng" value="121.473701" oninput="renderFenceMiniCanvas()" /></div>
+      <div class="form-row"><label>半径 (米)</label><input type="number" id="newFenceRadius" value="600" min="50" oninput="renderFenceMiniCanvas()" /></div>
+    </div>
+
+    <!-- 多边形顶点输入 -->
+    <div id="fencePolygonFields" style="display:none;">
+      <div class="form-row">
+        <label>多边形顶点坐标 (WGS-84 JSON，至少 3 个顶点)</label>
+        <textarea id="newFencePointsText" rows="3" placeholder="点击上方画布自动生成，或粘贴 [[121.468,31.234],[121.478,31.234],[121.475,31.226]]" oninput="syncPolyTextToCanvas()"></textarea>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:10px;">
+      <div class="form-row"><label>限高阈值 (米，0 表示全高度禁飞)</label><input type="number" id="newFenceMaxAlt" value="0" min="0" /></div>
+      <div class="form-row"><label>生效时段</label><input type="text" id="newFenceSched" value="全天 00:00 - 24:00" /></div>
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn" onclick="closeOverlays()">取消</button><button class="btn btn-primary" onclick="submitFence()">保存并同步大屏</button></div>
+</div>
+
+<!-- Modal: Add WB -->
+<div class="modal" id="modalWb">
+  <div class="modal-head"><span>新增黑白名单</span><button class="btn btn-sm" onclick="closeOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>名单类型</label><select id="newWbType"><option value="WHITELIST">白名单（备案豁免）</option><option value="BLACKLIST">黑名单（重点盯防）</option></select></div>
+    <div class="form-row"><label>无人机 SN / 登记号</label><input type="text" id="newWbKey" /></div>
+    <div class="form-row"><label>所属单位 / 备注</label><input type="text" id="newWbOrg" /></div>
+    <div class="form-row"><label>有效期</label><input type="text" id="newWbExpire" value="2027-12-31" /></div>
+  </div>
+  <div class="modal-foot"><button class="btn" onclick="closeOverlays()">取消</button><button class="btn btn-primary" onclick="submitWb()">保存</button></div>
+</div>
+
+<!-- Modal: Add Model -->
+<div class="modal" id="modalModel">
+  <div class="modal-head"><span>新增机型前缀映射</span><button class="btn btn-sm" onclick="closeOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>SN 前 8 位前缀</label><input type="text" id="newModelPrefix" /></div>
+    <div class="form-row"><label>厂商</label><input type="text" id="newModelMfg" /></div>
+    <div class="form-row"><label>映射机型名称</label><input type="text" id="newModelName" /></div>
+    <div class="form-row"><label>默认重量等级</label><input type="text" id="newModelWeight" value="轻型" /></div>
+  </div>
+  <div class="modal-foot"><button class="btn" onclick="closeOverlays()">取消</button><button class="btn btn-primary" onclick="submitModel()">保存</button></div>
+</div>
+
+<!-- Modal: AMap Key Config -->
+<div class="modal" id="modalAmapKey">
+  <div class="modal-head"><span>配置高德地图 JS API 2.0</span><button class="btn btn-sm" onclick="closeOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div style="font-size:12px;color:var(--text-2);margin-bottom:12px;padding:8px 10px;background:var(--primary-soft);border-radius:6px;">
+      系统会自动将无人机、飞手与电子围栏的原始 <strong>WGS-84</strong> 坐标实时纠偏为高德 <strong>GCJ-02</strong> 坐标渲染，保证地图零偏移。
+    </div>
+    <div class="form-row"><label>高德 Web 端 Key (必填)</label><input type="text" id="amapKeyInput" placeholder="在高德开放平台申请的 Web 端 (JS API) Key" /></div>
+    <div class="form-row"><label>安全密钥 securityJsCode (可选，新申请 Key 建议填写)</label><input type="text" id="amapSecInput" placeholder="对应 Key 的安全密钥" /></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="saveAndLoadAmap()">保存并加载高德地图</button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastContainer"></div>
+
+<script>
+  // ==================== 基准坐标与核心状态 ====================
+  const MAP_CENTER = { lat: 31.230416, lng: 121.473701 };
+  const METERS_PER_DEG_LAT = 111320;
+  const METERS_PER_DEG_LNG = 111320 * Math.cos(MAP_CENTER.lat * Math.PI / 180);
+
+  const NO_FLY_ZONE = { id: 'NFZ-01', name: '核心禁飞区', lat: 31.230416, lng: 121.473701, radius: 800, enabled: true };
+
+  const ridDevices = [
+    { device_id: 'RID-001', device_name: '东区主楼顶侦测站', online_status: 1, lat: 31.230416, lng: 121.473701, detect_radius: 3000, cpu_temp: 46.5, net_signal: -65, firmware_version: 'v1.0.2' },
+    { device_id: 'RID-002', device_name: '南门岗亭侦测站', online_status: 1, lat: 31.219500, lng: 121.461000, detect_radius: 2500, cpu_temp: 43.2, net_signal: -71, firmware_version: 'v1.0.2' },
+    { device_id: 'RID-003', device_name: '北侧外围移动站', online_status: 0, lat: 31.242000, lng: 121.488000, detect_radius: 3000, cpu_temp: 0, net_signal: 0, firmware_version: 'v1.0.0' }
+  ];
+
+  const drones = [
+    {
+      flight_id: 'FLT-9A01', sn: '1581F8HGX261H00A1CJ1', drone_model: 'Matrice 4TD',
+      standard: 'GB 46750-2025', ua_type: 'multirotor', weight_class: '轻型',
+      flight_status: 'airborne', drone_lat: 31.238500, drone_lng: 121.486500,
+      alt_geodetic: 125.5, height_agl: 80.2, speed_h: 12.4, speed_v: 0.5, heading: 185.0,
+      op_lat: 31.235200, op_lng: 121.491000, rssi: -68, protocol: 'wifi_beacon',
+      list_tag: 'WHITELIST', status: 'ACTIVE',
+      simMode: 'orbit', orbitCenterLat: 31.237000, orbitCenterLng: 121.487500, orbitRadiusM: 650, angle: 0.5, angularSpeed: 0.18,
+      trail: [], isAlarm: false, distToFence: 0
+    },
+    {
+      flight_id: 'FLT-9A02', sn: '1581F5FJD23450008899', drone_model: 'Mavic 3 Enterprise',
+      standard: 'GB 46750-2025', ua_type: 'multirotor', weight_class: '轻型',
+      flight_status: 'airborne', drone_lat: 31.224000, drone_lng: 121.466000,
+      alt_geodetic: 98.0, height_agl: 55.4, speed_h: 15.8, speed_v: -0.2, heading: 45.0,
+      op_lat: 31.221000, op_lng: 121.463500, rssi: -61, protocol: 'wifi_nan',
+      list_tag: 'UNREGISTERED', status: 'ACTIVE',
+      simMode: 'intrude', angle: 0, trail: [], isAlarm: false, distToFence: 0
+    },
+    {
+      flight_id: 'FLT-9A03', sn: '1581F5FJD23450005678', drone_model: '未知固定翼目标',
+      standard: 'GB 42590-2023', ua_type: 'fixed_wing', weight_class: null,
+      flight_status: 'airborne', drone_lat: 31.236000, drone_lng: 121.456000,
+      alt_geodetic: 210.0, height_agl: 165.0, speed_h: 24.5, speed_v: 0.0, heading: 110.0,
+      op_lat: null, op_lng: null, rssi: -79, protocol: 'ble_5',
+      list_tag: 'ANONYMOUS', status: 'ACTIVE',
+      simMode: 'patrol', orbitCenterLat: 31.235000, orbitCenterLng: 121.454000, orbitRadiusM: 900, angle: 2.1, angularSpeed: -0.14,
+      trail: [], isAlarm: false, distToFence: 0
+    }
+  ];
+
+  const bizState = {
+    alerts: [
+      { id: 'ALT-20261129-001', ts: '12:45:12', type: '禁飞区闯入告警', severity: 'CRITICAL', flight_id: 'FLT-9A02', target: '1581F5FJD23450008899 (Mavic 3E)', hits: 18, status: 'OPEN', note: '' },
+      { id: 'ALT-20261129-002', ts: '11:20:05', type: '无实名登记黑飞', severity: 'WARN', flight_id: 'FLT-9A03', target: '1581F5FJD23450005678', hits: 9, status: 'RESOLVED', note: '已核查为外围航测' }
+    ],
+    fences: [
+      { id: 'NFZ-01', name: '核心禁飞区', type: 'NO_FLY', shape: 'CIRCLE', center_lat: 31.230416, center_lng: 121.473701, radius: 800, max_alt: 0, points: [], schedule: '全天 00:00 - 24:00', enabled: true },
+      { id: 'ALT-02', name: '西侧限高警戒区', type: 'ALT_LIMIT', shape: 'POLYGON', center_lat: null, center_lng: null, radius: null, max_alt: 120, points: [[121.4520, 31.2395], [121.4645, 31.2395], [121.4630, 31.2305], [121.4505, 31.2315]], schedule: '全天 00:00 - 24:00', enabled: true }
+    ],
+    wbList: [
+      { id: 'wb1', type: 'WHITELIST', key: '1581F8HGX261H00A1CJ1', org: '园区安防巡检队', expire: '2027-06-30' },
+      { id: 'wb2', type: 'BLACKLIST', key: '1581F999BLK00001', org: '历史多次闯入核心区黑飞目标', expire: '永久' }
+    ],
+    modelDict: [
+      { prefix: '1581F8HG', mfg: 'DJI', model: 'Matrice 4TD', weight: '轻型' },
+      { prefix: '1581F5FJ', mfg: 'DJI', model: 'Mavic 3 Enterprise', weight: '轻型' }
+    ]
+  };
+
+  let isSimRunning = true;
+  let selectedDroneSn = '1581F5FJD23450008899';
+  let alarmDismissed = false;
+  let totalAlarmCount = 1;
+  let wasAlarming = false;
+  let radarAngle = 0;
+
+  // ==================== Navigation & Overlays ====================
+  function nav(viewId, title) {
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.toggle('active', m.dataset.view === viewId));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewId));
+    document.getElementById('topTitle').textContent = title;
+
+    const isCmd = viewId === 'command';
+    document.getElementById('stdTopbar').classList.toggle('hidden', isCmd);
+    document.getElementById('mainContent').classList.toggle('fullscreen', isCmd);
+    if (isCmd) setTimeout(resizeCanvas, 20);
+  }
+
+  function showToast(msg, type = 'info') {
+    const c = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    const styles = {
+      info: 'background:rgba(15,23,42,0.95);color:#a5f3fc;border:1px solid rgba(34,211,238,0.5);',
+      success: 'background:rgba(15,23,42,0.95);color:#6ee7b7;border:1px solid rgba(52,211,153,0.5);',
+      warn: 'background:rgba(76,5,25,0.95);color:#fecdd3;border:1px solid rgba(244,63,94,0.55);'
+    };
+    el.className = 'toast-item';
+    el.style.cssText = styles[type] || styles.info;
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; setTimeout(() => el.remove(), 260); }, 2800);
+  }
+
+  function openModal(id) {
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById(id).classList.add('open');
+  }
+
+  let pbTimer = null;
+  function closeOverlays() {
+    document.getElementById('overlay').classList.remove('open');
+    document.getElementById('playbackDrawer').classList.remove('open');
+    document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+    if (pbTimer) { clearInterval(pbTimer); pbTimer = null; document.getElementById('btnPbPlay').textContent = '▶ 播放'; }
+  }
+
+  // ==================== Canvas Tactical Map (60fps) ====================
+  const canvas = document.getElementById('tacticalMap');
+  const ctx = canvas.getContext('2d');
+  let canvasWidth = 1000;
+  let canvasHeight = 700;
+  let metersPerPixel = 8.5;
+
+  function resizeCanvas() {
+    const root = document.getElementById('tacticalRoot');
+    if (!root || root.clientWidth === 0) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvasWidth = root.clientWidth;
+    canvasHeight = root.clientHeight;
+    canvas.width = canvasWidth * dpr;
+    canvas.height = canvasHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const minDim = Math.min(canvasWidth, canvasHeight);
+    metersPerPixel = Math.max(6.5, 6800 / minDim);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function latLngToScreen(lat, lng) {
+    return {
+      x: canvasWidth / 2 + ((lng - MAP_CENTER.lng) * METERS_PER_DEG_LNG) / metersPerPixel,
+      y: canvasHeight / 2 + ((MAP_CENTER.lat - lat) * METERS_PER_DEG_LAT) / metersPerPixel
+    };
+  }
+
+  function haversineDistance(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function drawTacticalBackground() {
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    const gridStep = 80;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = (canvasWidth / 2) % gridStep; x < canvasWidth; x += gridStep) { ctx.moveTo(x, 0); ctx.lineTo(x, canvasHeight); }
+    for (let y = (canvasHeight / 2) % gridStep; y < canvasHeight; y += gridStep) { ctx.moveTo(0, y); ctx.lineTo(canvasWidth, y); }
+    ctx.stroke();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.14)';
+    ctx.lineWidth = 28;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(canvasWidth * 0.15, canvasHeight);
+    ctx.bezierCurveTo(canvasWidth * 0.35, canvasHeight * 0.65, canvasWidth * 0.65, canvasHeight * 0.55, canvasWidth * 0.88, 0);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, canvasHeight * 0.42); ctx.lineTo(canvasWidth, canvasHeight * 0.48);
+    ctx.moveTo(canvasWidth * 0.46, 0); ctx.lineTo(canvasWidth * 0.52, canvasHeight);
+    ctx.stroke();
+    ctx.restore();
+
+    const barPx = 1000 / metersPerPixel;
+    const bx = 305, by = canvasHeight - 24;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 5); ctx.lineTo(bx, by); ctx.lineTo(bx + barPx, by); ctx.lineTo(bx + barPx, by - 5);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+    ctx.font = '11px monospace';
+    ctx.fillText('1000 m', bx + barPx / 2 - 20, by - 8);
+  }
+
+  function drawNoFlyZone() {
+    bizState.fences.forEach(f => {
+      if (!f.enabled) return;
+      const isNfz = f.type === 'NO_FLY';
+      const fill = isNfz ? 'rgba(239, 68, 68, 0.12)' : (f.type === 'ALT_LIMIT' ? 'rgba(245, 158, 11, 0.10)' : 'rgba(56, 189, 248, 0.10)');
+      const stroke = isNfz ? 'rgba(248, 113, 113, 0.85)' : (f.type === 'ALT_LIMIT' ? 'rgba(251, 191, 36, 0.82)' : 'rgba(56, 189, 248, 0.82)');
+      const textCol = isNfz ? 'rgba(252, 165, 165, 0.95)' : (f.type === 'ALT_LIMIT' ? 'rgba(253, 224, 71, 0.95)' : 'rgba(186, 230, 253, 0.95)');
+
+      if (f.shape === 'CIRCLE' && f.center_lat != null && f.center_lng != null) {
+        const center = latLngToScreen(f.center_lat, f.center_lng);
+        const rPx = (f.radius || 500) / metersPerPixel;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, rPx, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = textCol;
+        ctx.font = '600 12px sans-serif';
+        ctx.fillText(`${f.name} (R=${f.radius}m)`, center.x - 65, center.y - rPx - 8);
+      } else if (f.shape === 'POLYGON' && Array.isArray(f.points) && f.points.length >= 3) {
+        const screenPts = f.points.map(([lng, lat]) => latLngToScreen(lat, lng));
+        ctx.save();
+        ctx.beginPath();
+        screenPts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+        const cx = screenPts.reduce((s, p) => s + p.x, 0) / screenPts.length;
+        const cy = screenPts.reduce((s, p) => s + p.y, 0) / screenPts.length;
+        ctx.fillStyle = textCol;
+        ctx.font = '600 11.5px sans-serif';
+        ctx.fillText(`${f.name}${f.max_alt ? ` (<${f.max_alt}m)` : ''}`, cx - 55, cy);
+      }
+    });
+  }
+
+  function drawRidDevices() {
+    ridDevices.forEach(dev => {
+      const pos = latLngToScreen(dev.lat, dev.lng);
+      const isOnline = dev.online_status === 1;
+      if (isOnline) {
+        const rPx = dev.detect_radius / metersPerPixel;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, rPx, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.04)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        if (dev.device_id === 'RID-001') {
+          const grad = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, rPx);
+          grad.addColorStop(0, 'rgba(34, 211, 238, 0.02)');
+          grad.addColorStop(1, 'rgba(34, 211, 238, 0.16)');
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+          ctx.arc(pos.x, pos.y, rPx, radarAngle, radarAngle + 0.45);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = isOnline ? '#10b981' : '#64748b';
+      ctx.fill();
+      ctx.strokeStyle = isOnline ? '#a7f3d0' : '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = isOnline ? '#a7f3d0' : '#94a3b8';
+      ctx.font = '600 11px monospace';
+      ctx.fillText(dev.device_id, pos.x + 10, pos.y + 4);
+    });
+  }
+
+  function drawDrones(timestamp) {
+    drones.forEach(d => {
+      const pos = latLngToScreen(d.drone_lat, d.drone_lng);
+      const isSelected = d.sn === selectedDroneSn;
+      const mainColor = d.isAlarm ? '#f43f5e' : '#22d3ee';
+
+      if (d.trail.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        d.trail.forEach((pt, idx) => {
+          const p = latLngToScreen(pt.lat, pt.lng);
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.strokeStyle = d.isAlarm ? 'rgba(244, 63, 94, 0.65)' : 'rgba(34, 211, 238, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (d.op_lat !== null && d.op_lng !== null) {
+        const opPos = latLngToScreen(d.op_lat, d.op_lng);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y); ctx.lineTo(opPos.x, opPos.y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(opPos.x - 4.5, opPos.y - 4.5, 9, 9);
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(opPos.x - 4.5, opPos.y - 4.5, 9, 9);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('飞手', opPos.x + 8, opPos.y + 3);
+      }
+
+      if (d.isAlarm) {
+        const pulse = (Math.sin(timestamp / 180) + 1) / 2;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 12 + pulse * 10, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(244, 63, 94, ${0.8 - pulse * 0.6})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      if (isSelected) {
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate((d.heading * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.moveTo(0, -10); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath();
+      ctx.fillStyle = mainColor;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = d.isAlarm ? '#fda4af' : '#cffafe';
+      ctx.font = '600 10.5px monospace';
+      ctx.fillText(`#${d.sn.slice(-6)} · ${d.height_agl}m`, pos.x + 14, pos.y - 6);
+    });
+  }
+
+  function animate(ts) {
+    if (isSimRunning) radarAngle = (radarAngle + 0.015) % (Math.PI * 2);
+    drawTacticalBackground();
+    drawNoFlyZone();
+    drawRidDevices();
+    drawDrones(ts);
+    requestAnimationFrame(animate);
+  }
+
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+    for (const d of drones) {
+      const p = latLngToScreen(d.drone_lat, d.drone_lng);
+      if (Math.hypot(cx - p.x, cy - p.y) <= 22) { selectDrone(d.sn); return; }
+    }
+  });
+
+  // ==================== 1Hz Simulation & HUD Rendering ====================
+  function updateSimulationStep() {
+    if (!isSimRunning) return;
+    const nfz = bizState.fences.find(f => f.id === 'NFZ-01');
+    const nfzEnabled = nfz ? nfz.enabled : true;
+    const nfzRadius = nfz ? nfz.radius : 800;
+
+    let anyAlarm = false;
+    let primaryAlarm = null;
+
+    drones.forEach(d => {
+      const prevLat = d.drone_lat, prevLng = d.drone_lng;
+      if (d.simMode === 'orbit' || d.simMode === 'patrol') {
+        d.angle += d.angularSpeed;
+        d.drone_lat = d.orbitCenterLat + (Math.sin(d.angle) * d.orbitRadiusM) / METERS_PER_DEG_LAT;
+        d.drone_lng = d.orbitCenterLng + (Math.cos(d.angle) * d.orbitRadiusM) / METERS_PER_DEG_LNG;
+      } else if (d.simMode === 'intrude') {
+        d.angle += 0.12;
+        const r = 650 + Math.sin(d.angle * 0.7) * 550;
+        d.drone_lat = NO_FLY_ZONE.lat + (Math.sin(d.angle) * r) / METERS_PER_DEG_LAT;
+        d.drone_lng = NO_FLY_ZONE.lng + (Math.cos(d.angle) * r) / METERS_PER_DEG_LNG;
+      }
+
+      const dLng = (d.drone_lng - prevLng) * METERS_PER_DEG_LNG;
+      const dLat = (d.drone_lat - prevLat) * METERS_PER_DEG_LAT;
+      if (Math.hypot(dLng, dLat) > 0.1) d.heading = (Math.atan2(dLng, dLat) * 180 / Math.PI + 360) % 360;
+
+      d.height_agl = Math.max(15, +(d.height_agl + (Math.random() - 0.5) * 1.2).toFixed(1));
+      d.rssi = Math.min(-45, Math.max(-92, Math.round(d.rssi + (Math.random() - 0.5) * 3)));
+      d.trail.push({ lat: d.drone_lat, lng: d.drone_lng });
+      if (d.trail.length > 15) d.trail.shift();
+
+      d.distToFence = Math.round(haversineDistance(d.drone_lat, d.drone_lng, NO_FLY_ZONE.lat, NO_FLY_ZONE.lng));
+      d.isAlarm = nfzEnabled && d.list_tag !== 'WHITELIST' && d.distToFence <= nfzRadius;
+
+      if (d.isAlarm) {
+        anyAlarm = true;
+        if (!primaryAlarm) primaryAlarm = d;
+        const existing = bizState.alerts.find(a => a.flight_id === d.flight_id && a.status !== 'RESOLVED');
+        if (existing) existing.hits++;
+      }
+    });
+
+    if (anyAlarm && !wasAlarming) {
+      totalAlarmCount++;
+      alarmDismissed = false;
+      document.getElementById('kpiAlarmCount').textContent = totalAlarmCount;
+    }
+    wasAlarming = anyAlarm;
+
+    const banner = document.getElementById('alarmBannerWrap');
+    if (anyAlarm && primaryAlarm && !alarmDismissed) {
+      document.getElementById('alarmBannerSn').textContent = primaryAlarm.sn;
+      document.getElementById('alarmBannerDist').textContent = primaryAlarm.distToFence;
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+
+    renderHudDroneList();
+    if (selectedDroneSn) renderHudDetail(selectedDroneSn);
+    syncAlertCounters();
+    if (mapEngine === 'amap') syncAmapOverlays();
+  }
+
+  // ==================== Dual Map Engine: Tactical Canvas <-> AMap (WGS-84 -> GCJ-02) ====================
+  let mapEngine = 'tactical';
+  let amapInstance = null;
+  let amapSatLayer = null;
+  let amapLoaded = false;
+  let amapStaticOverlays = [];
+  let amapDynamicOverlays = [];
+
+  // 高精度 WGS-84 -> GCJ-02 坐标纠偏（高德地图专用）
+  function wgs84ToGcj02(lat, lng) {
+    const a = 6378245.0, ee = 0.00669342162296594323;
+    if (lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271) return [lng, lat];
+    const x = lng - 105.0, y = lat - 35.0;
+    let dLat = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+    dLat += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+    dLat += (20.0 * Math.sin(y * Math.PI) + 40.0 * Math.sin(y / 3.0 * Math.PI)) * 2.0 / 3.0;
+    dLat += (160.0 * Math.sin(y / 12.0 * Math.PI) + 320.0 * Math.sin(y * Math.PI / 30.0)) * 2.0 / 3.0;
+    let dLng = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+    dLng += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+    dLng += (20.0 * Math.sin(x * Math.PI) + 40.0 * Math.sin(x / 3.0 * Math.PI)) * 2.0 / 3.0;
+    dLng += (150.0 * Math.sin(x / 12.0 * Math.PI) + 300.0 * Math.sin(x / 30.0 * Math.PI)) * 2.0 / 3.0;
+    const radLat = lat / 180.0 * Math.PI;
+    let magic = Math.sin(radLat);
+    magic = 1 - ee * magic * magic;
+    const sqrtMagic = Math.sqrt(magic);
+    dLat = (dLat * 180.0) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+    dLng = (dLng * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+    return [lng + dLng, lat + dLat];
+  }
+
+  function switchMapEngine(engine) {
+    if (engine === 'amap') {
+      const savedKey = localStorage.getItem('uav_amap_key') || '';
+      if (!savedKey && !amapLoaded) {
+        openAmapConfigModal();
+        return;
+      }
+      mapEngine = 'amap';
+      document.getElementById('tacticalMap').style.display = 'none';
+      document.getElementById('amapContainer').style.display = 'block';
+      document.getElementById('btnMapTactical').style.cssText = 'padding:4px 10px;border:none;background:transparent;color:#cbd5e1;border-radius:6px;';
+      document.getElementById('btnMapAmap').style.cssText = 'padding:4px 10px;border:none;background:#2563eb;color:#fff;border-radius:6px;';
+      document.getElementById('amapStyleSel').style.display = 'inline-block';
+      document.getElementById('btnAmapKeyCfg').style.display = 'inline-flex';
+      if (!amapLoaded) {
+        loadAmapScript(savedKey, localStorage.getItem('uav_amap_sec') || '');
+      } else {
+        renderAmapStaticLayers();
+        syncAmapOverlays();
+      }
+    } else {
+      mapEngine = 'tactical';
+      document.getElementById('amapContainer').style.display = 'none';
+      document.getElementById('tacticalMap').style.display = 'block';
+      document.getElementById('btnMapTactical').style.cssText = 'padding:4px 10px;border:none;background:#2563eb;color:#fff;border-radius:6px;';
+      document.getElementById('btnMapAmap').style.cssText = 'padding:4px 10px;border:none;background:transparent;color:#cbd5e1;border-radius:6px;';
+      document.getElementById('amapStyleSel').style.display = 'none';
+      document.getElementById('btnAmapKeyCfg').style.display = 'none';
+      resizeCanvas();
+    }
+  }
+
+  function openAmapConfigModal() {
+    document.getElementById('amapKeyInput').value = localStorage.getItem('uav_amap_key') || '';
+    document.getElementById('amapSecInput').value = localStorage.getItem('uav_amap_sec') || '';
+    openModal('modalAmapKey');
+  }
+
+  function saveAndLoadAmap() {
+    const key = document.getElementById('amapKeyInput').value.trim();
+    const sec = document.getElementById('amapSecInput').value.trim();
+    if (!key) return showToast('请填写高德 Web 端 Key', 'warn');
+    localStorage.setItem('uav_amap_key', key);
+    localStorage.setItem('uav_amap_sec', sec);
+    closeOverlays();
+    if (amapLoaded) {
+      showToast('已更新高德 Key，刷新页面即可使用新 Key 重新加载', 'info');
+      return;
+    }
+    switchMapEngine('amap');
+  }
+
+  function loadAmapScript(key, sec) {
+    if (sec) window._AMapSecurityConfig = { securityJsCode: sec };
+    showToast('正在加载高德地图 JS API 2.0...', 'info');
+    const script = document.createElement('script');
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}`;
+    script.onload = () => {
+      if (!window.AMap) {
+        showToast('高德地图加载失败，请检查 Key 或网络', 'warn');
+        switchMapEngine('tactical');
+        return;
+      }
+      amapLoaded = true;
+      const centerGcj = wgs84ToGcj02(MAP_CENTER.lat, MAP_CENTER.lng);
+      amapInstance = new AMap.Map('amapContainer', {
+        zoom: 13.5,
+        center: centerGcj,
+        mapStyle: document.getElementById('amapStyleSel').value || 'amap://styles/darkblue'
+      });
+      amapSatLayer = new AMap.TileLayer.Satellite();
+      renderAmapStaticLayers();
+      syncAmapOverlays();
+      showToast('高德地图已就绪（已启用 WGS-84 → GCJ-02 自动纠偏）', 'success');
+    };
+    script.onerror = () => {
+      showToast('无法连接高德地图服务，已切回离线战术底图', 'warn');
+      switchMapEngine('tactical');
+    };
+    document.head.appendChild(script);
+  }
+
+  function changeAmapStyle(styleVal) {
+    if (!amapInstance) return;
+    if (styleVal === 'satellite') {
+      amapInstance.add(amapSatLayer);
+    } else {
+      amapInstance.remove(amapSatLayer);
+      amapInstance.setMapStyle(styleVal);
+    }
+  }
+
+  function renderAmapStaticLayers() {
+    if (!amapInstance || !window.AMap) return;
+    if (amapStaticOverlays.length) amapInstance.remove(amapStaticOverlays);
+    amapStaticOverlays = [];
+
+    // 1. 绘制侦测站与覆盖圈
+    ridDevices.forEach(dev => {
+      const pos = wgs84ToGcj02(dev.lat, dev.lng);
+      const on = dev.online_status === 1;
+      if (on) {
+        amapStaticOverlays.push(new AMap.Circle({
+          center: pos, radius: dev.detect_radius,
+          strokeColor: '#22d3ee', strokeOpacity: 0.35, strokeWeight: 1,
+          fillColor: '#22d3ee', fillOpacity: 0.05
+        }));
+      }
+      amapStaticOverlays.push(new AMap.Marker({
+        position: pos,
+        offset: new AMap.Pixel(-8, -8),
+        content: `<div style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;border-radius:50%;background:${on ? '#10b981' : '#64748b'};border:2px solid #fff;box-shadow:0 0 8px ${on ? '#10b981' : '#000'};"></span><span style="color:#a7f3d0;font-size:11px;font-weight:700;text-shadow:0 1px 3px #000;white-space:nowrap;">${dev.device_id}</span></div>`
+      }));
+    });
+
+    // 2. 绘制圆形与多边形电子围栏
+    bizState.fences.forEach(f => {
+      if (!f.enabled) return;
+      const stroke = f.type === 'NO_FLY' ? '#f87171' : (f.type === 'ALT_LIMIT' ? '#fbbf24' : '#38bdf8');
+      const fill = f.type === 'NO_FLY' ? '#ef4444' : (f.type === 'ALT_LIMIT' ? '#f59e0b' : '#38bdf8');
+      if (f.shape === 'CIRCLE' && f.center_lat != null) {
+        amapStaticOverlays.push(new AMap.Circle({
+          center: wgs84ToGcj02(f.center_lat, f.center_lng),
+          radius: f.radius || 500,
+          strokeColor: stroke, strokeStyle: 'dashed', strokeWeight: 2,
+          fillColor: fill, fillOpacity: 0.14
+        }));
+      } else if (f.shape === 'POLYGON' && f.points?.length >= 3) {
+        amapStaticOverlays.push(new AMap.Polygon({
+          path: f.points.map(([lng, lat]) => wgs84ToGcj02(lat, lng)),
+          strokeColor: stroke, strokeStyle: 'dashed', strokeWeight: 2,
+          fillColor: fill, fillOpacity: 0.14
+        }));
+      }
+    });
+
+    amapInstance.add(amapStaticOverlays);
+  }
+
+  function syncAmapOverlays() {
+    if (!amapInstance || !window.AMap) return;
+    if (amapDynamicOverlays.length) amapInstance.remove(amapDynamicOverlays);
+    amapDynamicOverlays = [];
+
+    drones.forEach(d => {
+      const pos = wgs84ToGcj02(d.drone_lat, d.drone_lng);
+      const color = d.isAlarm ? '#f43f5e' : '#22d3ee';
+
+      // 飞行尾迹
+      if (d.trail.length > 1) {
+        amapDynamicOverlays.push(new AMap.Polyline({
+          path: d.trail.map(pt => wgs84ToGcj02(pt.lat, pt.lng)),
+          strokeColor: color, strokeWeight: 2, strokeOpacity: 0.75
+        }));
+      }
+
+      // 飞手位置与连线
+      if (d.op_lat !== null && d.op_lng !== null) {
+        const opPos = wgs84ToGcj02(d.op_lat, d.op_lng);
+        amapDynamicOverlays.push(new AMap.Polyline({
+          path: [pos, opPos],
+          strokeColor: '#fbbf24', strokeStyle: 'dashed', strokeWeight: 1.5, strokeOpacity: 0.75
+        }));
+        amapDynamicOverlays.push(new AMap.Marker({
+          position: opPos,
+          offset: new AMap.Pixel(-5, -5),
+          content: `<div style="width:10px;height:10px;background:#fbbf24;border:1.5px solid #fef3c7;border-radius:2px;" title="飞手位置"></div>`
+        }));
+      }
+
+      // 按航向旋转的无人机 Marker（点击联动右侧详情卡）
+      const marker = new AMap.Marker({
+        position: pos,
+        offset: new AMap.Pixel(-10, -10),
+        content: `
+          <div style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <svg width="20" height="20" viewBox="-12 -12 24 24" style="transform:rotate(${d.heading}deg);filter:drop-shadow(0 0 6px ${color});">
+              <polygon points="0,-10 7,8 0,4 -7,8" fill="${color}" stroke="#fff" stroke-width="1.4"/>
+            </svg>
+            <span style="color:${d.isAlarm ? '#fda4af' : '#cffafe'};font-size:11px;font-weight:700;font-family:monospace;text-shadow:0 1px 4px #000;white-space:nowrap;">#${d.sn.slice(-6)} · ${d.height_agl}m</span>
+          </div>`
+      });
+      marker.on('click', () => selectDrone(d.sn));
+      amapDynamicOverlays.push(marker);
+    });
+
+    amapInstance.add(amapDynamicOverlays);
+  }
+
+  function renderHudDevices() {
+    const online = ridDevices.filter(d => d.online_status === 1).length;
+    document.getElementById('kpiOnline').textContent = online;
+    document.getElementById('kpiOffline').textContent = ridDevices.length - online;
+    document.getElementById('devTotalLabel').textContent = `共 ${ridDevices.length} 台`;
+
+    document.getElementById('hudDeviceList').innerHTML = ridDevices.map(dev => {
+      const on = dev.online_status === 1;
+      return `
+        <div class="dev-card ${on ? '' : 'offline'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <span class="dot ${on ? 'dot-green' : 'dot-gray'}" style="margin:0;"></span>
+              <span class="font-mono" style="font-size:12px;font-weight:700;color:#f1f5f9;">${dev.device_id}</span>
+            </div>
+            <span style="font-size:10px;padding:1px 6px;border-radius:4px;font-weight:600;${on ? 'background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);' : 'background:#334155;color:#94a3b8;'}">${on ? '在线' : '离线'}</span>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:7px;">${dev.device_name}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+            <span class="font-mono" style="color:#cbd5e1;">${on ? dev.cpu_temp + '°C' : '--'} <span style="color:#475569;margin:0 4px;">|</span> ${on ? dev.net_signal + ' dBm' : '--'}</span>
+            <button onclick="rebootDevice('${dev.device_id}', ${on})" style="padding:2px 8px;border-radius:5px;font-size:11px;cursor:${on ? 'pointer' : 'not-allowed'};${on ? 'background:rgba(6,182,212,0.16);color:#67e8f9;border:1px solid rgba(34,211,238,0.35);' : 'background:rgba(51,65,85,0.5);color:#64748b;border:none;'}">重启</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function rebootDevice(id, on) {
+    if (!on) return showToast(`设备 ${id} 当前离线，无法下发重启指令`, 'warn');
+    showToast(`已通过 IoT 平台向 ${id} 下发重启指令`, 'success');
+  }
+
+  function renderHudDroneList() {
+    document.getElementById('kpiActiveDrones').textContent = drones.length;
+    document.getElementById('hudDroneList').innerHTML = drones.map(d => {
+      const cls = d.isAlarm ? 'alarm' : (d.sn === selectedDroneSn ? 'selected' : '');
+      return `
+        <div class="drone-card ${cls}" onclick="selectDrone('${d.sn}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span class="font-mono" style="font-size:11px;font-weight:700;color:#f1f5f9;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${d.sn}</span>
+            <span style="font-size:10px;padding:1px 6px;border-radius:4px;font-weight:700;${d.isAlarm ? 'background:rgba(244,63,94,0.25);color:#fda4af;border:1px solid rgba(244,63,94,0.5);' : 'background:rgba(6,182,212,0.15);color:#67e8f9;border:1px solid rgba(34,211,238,0.3);'}">${d.isAlarm ? '闯入告警' : '正常'}</span>
+          </div>
+          <div class="font-mono" style="display:grid;grid-template-columns:1fr 1fr 1fr;font-size:11px;color:#94a3b8;">
+            <span>高 <strong style="color:#e2e8f0;">${d.height_agl}m</strong></span>
+            <span>速 <strong style="color:#e2e8f0;">${d.speed_h}m/s</strong></span>
+            <span style="text-align:right;">距 <strong style="color:${d.isAlarm ? '#fda4af' : '#e2e8f0'};">${d.distToFence}m</strong></span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const UA_MAP = { multirotor: '多旋翼', fixed_wing: '固定翼' };
+  const ST_MAP = { ground: '地面', airborne: '空中巡航', emergency: '紧急状态' };
+
+  function renderHudDetail(sn) {
+    const d = drones.find(x => x.sn === sn);
+    const card = document.getElementById('hudDetailCard');
+    if (!d) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    const hasOp = d.op_lat !== null && d.op_lng !== null;
+    document.getElementById('hudDetailContent').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(30,41,59,0.8);padding:7px 10px;border-radius:8px;border:1px solid rgba(51,65,85,0.7);margin-bottom:8px;font-size:11.5px;">
+        <span style="color:#94a3b8;">序列号</span>
+        <span class="font-mono" style="color:#67e8f9;font-weight:700;">${d.sn}</span>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-cell"><div class="detail-k">机型 / 标准</div><div class="detail-v">${d.drone_model}</div></div>
+        <div class="detail-cell"><div class="detail-k">飞行状态</div><div class="detail-v" style="color:${d.isAlarm ? '#fb7185' : '#34d399'};">${ST_MAP[d.flight_status]}</div></div>
+        <div class="detail-cell span2"><div class="detail-k">无人机经纬度 (WGS-84)</div><div class="detail-v font-mono">${d.drone_lat.toFixed(6)}, ${d.drone_lng.toFixed(6)}</div></div>
+        <div class="detail-cell"><div class="detail-k">海拔 / 相对高度</div><div class="detail-v font-mono">${d.alt_geodetic}m / <span style="color:#67e8f9;">${d.height_agl}m</span></div></div>
+        <div class="detail-cell"><div class="detail-k">水平 / 垂直速度</div><div class="detail-v font-mono">${d.speed_h} / ${d.speed_v} m/s</div></div>
+        <div class="detail-cell"><div class="detail-k">航向角</div><div class="detail-v font-mono">${d.heading.toFixed(1)}°</div></div>
+        <div class="detail-cell"><div class="detail-k">信号 / 协议</div><div class="detail-v font-mono">${d.rssi} dBm · ${d.protocol}</div></div>
+        <div class="detail-cell span2" style="${hasOp ? 'border-color:rgba(251,191,36,0.35);' : ''}">
+          <div class="detail-k">飞手位置</div>
+          <div class="detail-v font-mono" style="color:${hasOp ? '#fcd34d' : '#64748b'};">${hasOp ? `${d.op_lat.toFixed(6)}, ${d.op_lng.toFixed(6)}` : '未上报 (部分机型缺失)'}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="hud-btn" style="flex:1;justify-content:center;background:#2563eb;color:#fff;border:none;" onclick="openPlayback('${d.flight_id}')">▶ 轨迹回放</button>
+        ${d.list_tag !== 'WHITELIST' ? `<button class="hud-btn hud-btn-dark" style="flex:1;justify-content:center;" onclick="quickWhitelist('${d.sn}','${d.drone_model}')">✓ 加入白名单</button>` : ''}
+      </div>
+    `;
+  }
+
+  function selectDrone(sn) { selectedDroneSn = sn; renderHudDroneList(); renderHudDetail(sn); }
+  function closeHudDetail() { selectedDroneSn = null; document.getElementById('hudDetailCard').style.display = 'none'; renderHudDroneList(); }
+  function toggleSim() {
+    isSimRunning = !isSimRunning;
+    document.getElementById('simBtnText').textContent = isSimRunning ? '暂停模拟' : '继续模拟';
+    document.getElementById('simStatusDot').style.background = isSimRunning ? '#22d3ee' : '#fbbf24';
+    showToast(isSimRunning ? '已恢复 1Hz 实时态势模拟' : '已暂停态势模拟', 'info');
+  }
+  function triggerDemoAlarm() {
+    const d2 = drones[1];
+    d2.angle = 0.8;
+    d2.drone_lat = NO_FLY_ZONE.lat + 0.0022;
+    d2.drone_lng = NO_FLY_ZONE.lng + 0.0022;
+    d2.list_tag = 'UNREGISTERED';
+    alarmDismissed = false;
+    selectDrone(d2.sn);
+    updateSimulationStep();
+    showToast(`目标 ${d2.sn} 已闯入核心禁飞区！`, 'warn');
+  }
+  function locateAlarmTarget() {
+    const a = drones.find(d => d.isAlarm);
+    if (a) { selectDrone(a.sn); showToast(`已锁定告警目标：${a.sn}`, 'info'); }
+  }
+  function dismissAlarmBanner() { alarmDismissed = true; document.getElementById('alarmBannerWrap').classList.remove('show'); }
+  function quickWhitelist(sn, model) {
+    if (!bizState.wbList.some(x => x.key === sn)) bizState.wbList.unshift({ id: 'wb_' + Date.now(), type: 'WHITELIST', key: sn, org: `大屏快速豁免 (${model})`, expire: '2027-12-31' });
+    const d = drones.find(x => x.sn === sn);
+    if (d) { d.list_tag = 'WHITELIST'; d.isAlarm = false; }
+    renderAllBiz();
+    showToast(`已将 ${sn} 加入白名单豁免`, 'success');
+  }
+
+  // ==================== Other Business Views ====================
+  function syncAlertCounters() {
+    const openCnt = bizState.alerts.filter(a => a.status !== 'RESOLVED').length;
+    const badge = document.getElementById('navAlertCount');
+    badge.textContent = openCnt;
+    badge.style.display = openCnt ? 'inline-block' : 'none';
+  }
+
+  let handlingAlertId = null;
+  function renderAlerts() {
+    const openCnt = bizState.alerts.filter(a => a.status === 'OPEN').length;
+    const ackCnt = bizState.alerts.filter(a => a.status === 'ACK').length;
+    const resCnt = bizState.alerts.filter(a => a.status === 'RESOLVED').length;
+    const totalHits = bizState.alerts.reduce((acc, a) => acc + a.hits, 0);
+    document.getElementById('alertKpis').innerHTML = `
+      <div class="kpi-card"><div class="kpi-label">待确认告警</div><div class="kpi-val" style="color:var(--danger);">${openCnt}</div><div class="kpi-sub">需值班员立即响应</div></div>
+      <div class="kpi-card"><div class="kpi-label">处置中工单</div><div class="kpi-val" style="color:var(--warn);">${ackCnt}</div><div class="kpi-sub">地面核查跟进中</div></div>
+      <div class="kpi-card"><div class="kpi-label">已消警归档</div><div class="kpi-val" style="color:var(--success);">${resCnt}</div><div class="kpi-sub">闭环率 ${Math.round(resCnt*100/bizState.alerts.length)}%</div></div>
+      <div class="kpi-card"><div class="kpi-label">防风暴去重拦截</div><div class="kpi-val" style="color:var(--primary);">${totalHits - bizState.alerts.length}</div><div class="kpi-sub">原始 ${totalHits} 帧合并为 ${bizState.alerts.length} 条工单</div></div>
+    `;
+    const st = document.getElementById('alertStatusFilter').value;
+    const sv = document.getElementById('alertSeverityFilter').value;
+    document.getElementById('alertsBody').innerHTML = bizState.alerts
+      .filter(a => (!st || a.status === st) && (!sv || a.severity === sv))
+      .map(a => `
+        <tr>
+          <td><strong>${a.id}</strong><div style="font-size:11.5px;color:var(--muted);">${a.ts}</div></td>
+          <td><strong>${a.type}</strong></td>
+          <td><span class="badge ${a.severity==='CRITICAL'?'b-red':'b-warn'}">${a.severity}</span></td>
+          <td><code>${a.flight_id}</code> · ${a.target}</td>
+          <td><span class="badge b-blue">已合并 ${a.hits} 帧</span></td>
+          <td><span class="badge ${a.status==='OPEN'?'b-red':a.status==='ACK'?'b-warn':'b-green'}">${a.status==='OPEN'?'待确认':a.status==='ACK'?'处置中':'已消警'}</span>${a.note?`<div style="font-size:11.5px;color:var(--text-2);margin-top:3px;">${a.note}</div>`:''}</td>
+          <td>${a.status!=='RESOLVED'?`<button class="btn btn-sm btn-primary" onclick="openHandleAlert('${a.id}')">处置 / 消警</button>`:'<span style="color:var(--muted);font-size:12px;">已归档</span>'}</td>
+        </tr>
+      `).join('');
+  }
+  function openHandleAlert(id) {
+    const a = bizState.alerts.find(x => x.id === id);
+    if (!a) return;
+    handlingAlertId = id;
+    document.getElementById('handleAlertSummary').innerHTML = `<strong>${a.id}</strong> · ${a.type}<br/>目标：${a.target}（已合并 ${a.hits} 帧）`;
+    document.getElementById('handleAlertStatus').value = a.status === 'OPEN' ? 'ACK' : 'RESOLVED';
+    document.getElementById('handleAlertNote').value = a.note || '';
+    openModal('modalHandleAlert');
+  }
+  function submitAlertHandle() {
+    const a = bizState.alerts.find(x => x.id === handlingAlertId);
+    if (!a) return;
+    a.status = document.getElementById('handleAlertStatus').value;
+    a.note = document.getElementById('handleAlertNote').value.trim() || '值班员已确认处置';
+    closeOverlays(); renderAllBiz(); showToast(`工单 ${a.id} 已更新`, 'success');
+  }
+
+  function renderFlights() {
+    const kw = (document.getElementById('flightKw')?.value || '').toLowerCase();
+    const st = document.getElementById('flightStatusSel')?.value || '';
+    const std = document.getElementById('flightStdSel')?.value || '';
+    document.getElementById('flightsBody').innerHTML = drones
+      .filter(f => (!kw || f.flight_id.toLowerCase().includes(kw) || f.sn.toLowerCase().includes(kw) || f.drone_model.toLowerCase().includes(kw)) && (!st || f.status === st) && (!std || f.standard === std))
+      .map(f => `
+        <tr>
+          <td><code>${f.flight_id}</code></td>
+          <td><strong>${f.drone_model}</strong><div style="font-size:11.5px;color:var(--muted);">${f.sn}</div></td>
+          <td><span class="badge b-blue">${f.standard}</span> <span style="font-size:12px;">${f.weight_class || UA_MAP[f.ua_type]}</span></td>
+          <td>${f.list_tag==='WHITELIST'?'<span class="badge b-green">白名单</span>':f.list_tag==='ANONYMOUS'?'<span class="badge b-red">匿名目标</span>':'<span class="badge b-warn">未实名</span>'}</td>
+          <td>${f.height_agl}m / ${f.speed_h}m/s</td>
+          <td><code>${f.protocol}</code> · ${f.rssi}dBm</td>
+          <td><span class="badge b-green">在空</span></td>
+          <td><button class="btn btn-sm btn-primary" onclick="openPlayback('${f.flight_id}')">▶ 轨迹回放</button></td>
+        </tr>
+      `).join('');
+  }
+
+  let pbFlight = null, pbIdx = 0;
+  function openPlayback(fid) {
+    pbFlight = drones.find(d => d.flight_id === fid);
+    if (!pbFlight) return;
+    if (pbFlight.trail.length < 2) pbFlight.trail = [{ lat: pbFlight.drone_lat - 0.002, lng: pbFlight.drone_lng - 0.002 }, { lat: pbFlight.drone_lat, lng: pbFlight.drone_lng }];
+    pbIdx = 0;
+    document.getElementById('pbTitle').textContent = `轨迹回放 — ${pbFlight.drone_model} (${pbFlight.flight_id})`;
+    document.getElementById('pbSub').textContent = `SN: ${pbFlight.sn} · ${pbFlight.standard}`;
+    document.getElementById('pbSlider').max = pbFlight.trail.length - 1;
+    setPlaybackIndex(0);
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('playbackDrawer').classList.add('open');
+  }
+  function setPlaybackIndex(idx) {
+    if (!pbFlight) return;
+    pbIdx = idx;
+    const tr = pbFlight.trail;
+    document.getElementById('pbSlider').value = idx;
+    document.getElementById('pbStepLabel').textContent = `${idx + 1} / ${tr.length}`;
+    const pts = tr.map((p, i) => [60 + (i / Math.max(1, tr.length - 1)) * 520, 140 + Math.sin(i * 0.7) * 65]);
+    const allLine = pts.map(p => p.join(',')).join(' ');
+    const doneLine = pts.slice(0, idx + 1).map(p => p.join(',')).join(' ');
+    const [cx, cy] = pts[idx];
+    document.getElementById('pbSvg').innerHTML = `
+      <polyline points="${allLine}" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+      <polyline points="${doneLine}" fill="none" stroke="#22d3ee" stroke-width="3"/>
+      <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="5" fill="#22c55e"/>
+      <circle cx="${cx}" cy="${cy}" r="11" fill="rgba(34,211,238,0.28)"/>
+      <circle cx="${cx}" cy="${cy}" r="5.5" fill="#22d3ee" stroke="#fff" stroke-width="1.5"/>
+    `;
+    document.getElementById('pbMetrics').innerHTML = `
+      <div class="kpi-card" style="padding:10px 12px;"><div class="kpi-label">相对高度</div><div class="kpi-val" style="font-size:18px;">${pbFlight.height_agl} m</div></div>
+      <div class="kpi-card" style="padding:10px 12px;"><div class="kpi-label">水平速度</div><div class="kpi-val" style="font-size:18px;">${pbFlight.speed_h} m/s</div></div>
+      <div class="kpi-card" style="padding:10px 12px;"><div class="kpi-label">距禁飞区</div><div class="kpi-val" style="font-size:18px;color:var(--primary);">${pbFlight.distToFence} m</div></div>
+    `;
+    document.getElementById('pbRawJson').textContent = JSON.stringify({
+      flight_id: pbFlight.flight_id, sn: pbFlight.sn, standard: pbFlight.standard,
+      lat: tr[idx].lat.toFixed(6), lng: tr[idx].lng.toFixed(6), height_agl: pbFlight.height_agl, rssi: pbFlight.rssi
+    }, null, 2);
+  }
+  function togglePlayback() {
+    if (pbTimer) { clearInterval(pbTimer); pbTimer = null; document.getElementById('btnPbPlay').textContent = '▶ 播放'; return; }
+    document.getElementById('btnPbPlay').textContent = '⏸ 暂停';
+    pbTimer = setInterval(() => {
+      if (!pbFlight) return;
+      setPlaybackIndex(pbIdx + 1 >= pbFlight.trail.length ? 0 : pbIdx + 1);
+    }, Number(document.getElementById('pbSpeed').value));
+  }
+
+  let draftPolyPoints = [];
+
+  function renderFences() {
+    document.getElementById('fencesBody').innerHTML = bizState.fences.map(f => {
+      const coordDesc = f.shape === 'CIRCLE'
+        ? `<span class="badge b-blue">圆形</span> <code>${Number(f.center_lat).toFixed(5)}, ${Number(f.center_lng).toFixed(5)}</code> · R=${f.radius}m`
+        : `<span class="badge b-purple">多边形</span> <code>${(f.points || []).length} 个 WGS-84 顶点</code>`;
+      return `
+      <tr>
+        <td><strong>${f.name}</strong><div style="font-size:11.5px;color:var(--muted);"><code>${f.id}</code></div></td>
+        <td><span class="badge ${f.type==='NO_FLY'?'b-red':f.type==='ALT_LIMIT'?'b-warn':'b-blue'}">${f.type==='NO_FLY'?'禁飞区':f.type==='ALT_LIMIT'?'限高区':'警戒区'}</span></td>
+        <td style="font-size:12px;">${coordDesc}</td>
+        <td>${f.max_alt === 0 ? '全高度禁飞' : `< ${f.max_alt} m`}</td>
+        <td>${f.schedule}</td>
+        <td><label class="switch"><input type="checkbox" ${f.enabled?'checked':''} onchange="toggleFence('${f.id}')"><span class="slider"></span></label></td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteFence('${f.id}')">删除</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function openFenceModal() {
+    document.getElementById('newFenceName').value = '';
+    document.getElementById('newFenceShape').value = 'CIRCLE';
+    document.getElementById('newFenceLat').value = '31.230416';
+    document.getElementById('newFenceLng').value = '121.473701';
+    document.getElementById('newFenceRadius').value = '600';
+    document.getElementById('newFenceMaxAlt').value = '0';
+    draftPolyPoints = [];
+    document.getElementById('newFencePointsText').value = '';
+    onFenceShapeChange();
+    openModal('modalFence');
+  }
+
+  function onFenceShapeChange() {
+    const shape = document.getElementById('newFenceShape').value;
+    document.getElementById('fenceCircleFields').style.display = shape === 'CIRCLE' ? 'grid' : 'none';
+    document.getElementById('fencePolygonFields').style.display = shape === 'POLYGON' ? 'block' : 'none';
+    document.getElementById('polyToolBtns').style.display = shape === 'POLYGON' ? 'flex' : 'none';
+    document.getElementById('fenceDrawHint').textContent = shape === 'CIRCLE'
+      ? '点击下方地图设置圆心位置（自动换算 WGS-84 坐标）'
+      : '在下方地图逐点点击勾画多边形顶点（至少 3 点自动闭合）';
+    renderFenceMiniCanvas();
+  }
+
+  const MINI_M_PER_PX = 14;
+  function miniScreenToLatLng(x, y, w, h) {
+    const lng = MAP_CENTER.lng + ((x - w / 2) * MINI_M_PER_PX) / METERS_PER_DEG_LNG;
+    const lat = MAP_CENTER.lat - ((y - h / 2) * MINI_M_PER_PX) / METERS_PER_DEG_LAT;
+    return [Number(lng.toFixed(6)), Number(lat.toFixed(6))];
+  }
+  function miniLatLngToScreen(lat, lng, w, h) {
+    return [
+      w / 2 + ((lng - MAP_CENTER.lng) * METERS_PER_DEG_LNG) / MINI_M_PER_PX,
+      h / 2 + ((MAP_CENTER.lat - lat) * METERS_PER_DEG_LAT) / MINI_M_PER_PX
+    ];
+  }
+
+  function renderFenceMiniCanvas() {
+    const c = document.getElementById('fenceDrawCanvas');
+    if (!c) return;
+    const g = c.getContext('2d');
+    const w = c.width, h = c.height;
+    g.fillStyle = '#0b1120';
+    g.fillRect(0, 0, w, h);
+
+    // 网格与基准十字
+    g.strokeStyle = 'rgba(56,189,248,0.1)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 0; x < w; x += 40) { g.moveTo(x, 0); g.lineTo(x, h); }
+    for (let y = 0; y < h; y += 40) { g.moveTo(0, y); g.lineTo(w, y); }
+    g.stroke();
+
+    // 侦测站参考点
+    ridDevices.forEach(dev => {
+      const [sx, sy] = miniLatLngToScreen(dev.lat, dev.lng, w, h);
+      g.beginPath(); g.arc(sx, sy, 3.5, 0, Math.PI * 2);
+      g.fillStyle = dev.online_status ? '#34d399' : '#64748b'; g.fill();
+    });
+
+    const fType = document.getElementById('newFenceType').value;
+    const stroke = fType === 'NO_FLY' ? '#f87171' : (fType === 'ALT_LIMIT' ? '#fbbf24' : '#38bdf8');
+    const fill = fType === 'NO_FLY' ? 'rgba(239,68,68,0.22)' : (fType === 'ALT_LIMIT' ? 'rgba(245,158,11,0.2)' : 'rgba(56,189,248,0.2)');
+    const shape = document.getElementById('newFenceShape').value;
+
+    if (shape === 'CIRCLE') {
+      const lat = Number(document.getElementById('newFenceLat').value || MAP_CENTER.lat);
+      const lng = Number(document.getElementById('newFenceLng').value || MAP_CENTER.lng);
+      const r = Number(document.getElementById('newFenceRadius').value || 500) / MINI_M_PER_PX;
+      const [cx, cy] = miniLatLngToScreen(lat, lng, w, h);
+      g.save();
+      g.beginPath(); g.arc(cx, cy, Math.max(6, r), 0, Math.PI * 2);
+      g.fillStyle = fill; g.fill();
+      g.setLineDash([5, 3]); g.strokeStyle = stroke; g.lineWidth = 2; g.stroke();
+      g.restore();
+      g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+    } else if (draftPolyPoints.length > 0) {
+      const pts = draftPolyPoints.map(([lng, lat]) => miniLatLngToScreen(lat, lng, w, h));
+      g.save();
+      g.beginPath();
+      pts.forEach(([x, y], i) => i === 0 ? g.moveTo(x, y) : g.lineTo(x, y));
+      if (pts.length >= 3) { g.closePath(); g.fillStyle = fill; g.fill(); }
+      g.setLineDash([5, 3]); g.strokeStyle = stroke; g.lineWidth = 2; g.stroke();
+      g.restore();
+      pts.forEach(([x, y], i) => {
+        g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+        g.fillStyle = '#cbd5e1'; g.font = '10px monospace'; g.fillText(`P${i + 1}`, x + 6, y - 4);
+      });
+    }
+  }
+
+  document.getElementById('fenceDrawCanvas').addEventListener('click', (e) => {
+    const c = e.currentTarget;
+    const rect = c.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (c.width / rect.width);
+    const y = (e.clientY - rect.top) * (c.height / rect.height);
+    const [lng, lat] = miniScreenToLatLng(x, y, c.width, c.height);
+
+    if (document.getElementById('newFenceShape').value === 'CIRCLE') {
+      document.getElementById('newFenceLat').value = lat.toFixed(6);
+      document.getElementById('newFenceLng').value = lng.toFixed(6);
+    } else {
+      draftPolyPoints.push([lng, lat]);
+      document.getElementById('newFencePointsText').value = JSON.stringify(draftPolyPoints);
+    }
+    renderFenceMiniCanvas();
+  });
+
+  function undoFencePoint() {
+    draftPolyPoints.pop();
+    document.getElementById('newFencePointsText').value = draftPolyPoints.length ? JSON.stringify(draftPolyPoints) : '';
+    renderFenceMiniCanvas();
+  }
+  function clearFencePoints() {
+    draftPolyPoints = [];
+    document.getElementById('newFencePointsText').value = '';
+    renderFenceMiniCanvas();
+  }
+  function syncPolyTextToCanvas() {
+    try {
+      const parsed = JSON.parse(document.getElementById('newFencePointsText').value);
+      if (Array.isArray(parsed)) { draftPolyPoints = parsed; renderFenceMiniCanvas(); }
+    } catch {}
+  }
+
+  function toggleFence(id) { const f = bizState.fences.find(x => x.id === id); if (f) { f.enabled = !f.enabled; renderAmapStaticLayers(); showToast(`围栏 ${f.name} 已${f.enabled?'启用':'停用'}`, 'info'); } }
+  function deleteFence(id) { bizState.fences = bizState.fences.filter(x => x.id !== id); renderFences(); renderAmapStaticLayers(); }
+  function submitFence() {
+    const name = document.getElementById('newFenceName').value.trim();
+    const shape = document.getElementById('newFenceShape').value;
+    if (!name) return showToast('请填写围栏名称', 'warn');
+    if (shape === 'POLYGON' && draftPolyPoints.length < 3) return showToast('多边形围栏至少需要 3 个顶点坐标', 'warn');
+
+    bizState.fences.unshift({
+      id: 'FNC-' + Math.random().toString(16).slice(2, 6).toUpperCase(),
+      name,
+      type: document.getElementById('newFenceType').value,
+      shape,
+      center_lat: shape === 'CIRCLE' ? Number(document.getElementById('newFenceLat').value) : null,
+      center_lng: shape === 'CIRCLE' ? Number(document.getElementById('newFenceLng').value) : null,
+      radius: shape === 'CIRCLE' ? Number(document.getElementById('newFenceRadius').value || 600) : null,
+      points: shape === 'POLYGON' ? [...draftPolyPoints] : [],
+      max_alt: Number(document.getElementById('newFenceMaxAlt').value || 0),
+      schedule: document.getElementById('newFenceSched').value.trim() || '全天',
+      enabled: true
+    });
+    closeOverlays(); renderFences(); renderAmapStaticLayers(); showToast('已保存围栏并实时同步至态势大屏', 'success');
+  }
+
+  function switchListTab(tab) {
+    document.getElementById('listTabWb').classList.toggle('active', tab === 'wb');
+    document.getElementById('listTabDict').classList.toggle('active', tab === 'dict');
+    document.getElementById('wbTableWrap').style.display = tab === 'wb' ? 'block' : 'none';
+    document.getElementById('dictTableWrap').style.display = tab === 'dict' ? 'block' : 'none';
+    document.getElementById('btnAddWb').style.display = tab === 'wb' ? 'inline-flex' : 'none';
+    document.getElementById('btnAddModel').style.display = tab === 'dict' ? 'inline-flex' : 'none';
+  }
+  function renderLists() {
+    document.getElementById('wbBody').innerHTML = bizState.wbList.map(w => `
+      <tr>
+        <td><span class="badge ${w.type==='WHITELIST'?'b-green':'b-red'}">${w.type==='WHITELIST'?'白名单':'黑名单'}</span></td>
+        <td><code>${w.key}</code></td><td>${w.org}</td><td>${w.expire}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="bizState.wbList=bizState.wbList.filter(x=>x.id!=='${w.id}');renderLists();">删除</button></td>
+      </tr>
+    `).join('');
+    document.getElementById('dictBody').innerHTML = bizState.modelDict.map(m => `
+      <tr>
+        <td><code>${m.prefix}</code></td><td>${m.mfg}</td><td><strong>${m.model}</strong></td><td><span class="badge b-blue">${m.weight}</span></td>
+        <td><button class="btn btn-sm btn-danger" onclick="bizState.modelDict=bizState.modelDict.filter(x=>x.prefix!=='${m.prefix}');renderLists();">删除</button></td>
+      </tr>
+    `).join('');
+  }
+  function submitWb() {
+    const key = document.getElementById('newWbKey').value.trim();
+    if (!key) return showToast('请填写标识', 'warn');
+    bizState.wbList.unshift({ id: 'wb_' + Date.now(), type: document.getElementById('newWbType').value, key, org: document.getElementById('newWbOrg').value.trim() || '-', expire: document.getElementById('newWbExpire').value });
+    closeOverlays(); renderLists(); showToast('已保存名单', 'success');
+  }
+  function submitModel() {
+    const prefix = document.getElementById('newModelPrefix').value.trim();
+    const model = document.getElementById('newModelName').value.trim();
+    if (!prefix || !model) return showToast('请填写前缀与机型', 'warn');
+    bizState.modelDict.unshift({ prefix, mfg: document.getElementById('newModelMfg').value.trim() || '-', model, weight: document.getElementById('newModelWeight').value || '轻型' });
+    closeOverlays(); renderLists(); showToast('已新增机型映射', 'success');
+  }
+
+  function renderStations() {
+    document.getElementById('stationsBody').innerHTML = ridDevices.map(s => {
+      const on = s.online_status === 1;
+      return `
+        <tr>
+          <td><strong>${s.device_id}</strong><div style="font-size:11.5px;color:var(--muted);">${s.device_name}</div></td>
+          <td><code>${s.lat.toFixed(6)}, ${s.lng.toFixed(6)}</code></td>
+          <td>${s.detect_radius} m</td>
+          <td>${on ? `${s.cpu_temp}°C / ${s.net_signal} dBm` : '--'}</td>
+          <td><code>${s.firmware_version}</code></td>
+          <td>${on ? '<span class="badge b-green">在线</span>' : '<span class="badge b-gray">离线</span>'}</td>
+          <td><button class="btn btn-sm" onclick="rebootDevice('${s.device_id}', ${on})">远程重启</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderAllBiz() {
+    renderHudDevices();
+    renderAlerts();
+    renderFlights();
+    renderFences();
+    renderLists();
+    renderStations();
+    syncAlertCounters();
+  }
+
+  function updateClock() {
+    const n = new Date(), p = x => String(x).padStart(2, '0');
+    document.getElementById('liveClock').textContent = `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`;
+  }
+
+  // ==================== Boot ====================
+  resizeCanvas();
+  renderAllBiz();
+  updateClock();
+  updateSimulationStep();
+  setInterval(updateClock, 1000);
+  setInterval(updateSimulationStep, 1000);
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>

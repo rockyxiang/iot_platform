@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Platform Console — 云边协同多租户物联网后台原型</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --teal: #0f766e;
+      --teal-soft: #ccfbf1;
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    /* App Shell */
+    .app {
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      border-right: 1px solid #1e293b;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 18px 16px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .logo-text { font-size: 15px; font-weight: 700; color: #fff; }
+    .logo-sub { font-size: 11px; color: #94a3b8; }
+
+    .menu { padding: 14px 10px; flex: 1; overflow-y: auto; }
+    .menu-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      padding: 10px 10px 6px;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: #cbd5e1;
+      cursor: pointer;
+      margin-bottom: 3px;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .menu-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .menu-item.active {
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+    }
+    .menu-icon { width: 18px; text-align: center; font-size: 14px; }
+
+    .sidebar-status {
+      padding: 14px 16px;
+      border-top: 1px solid #1e293b;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .status-row { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot-green { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
+    .dot-gray { background: #94a3b8; }
+
+    /* Right Workspace */
+    .workspace { display: flex; flex-direction: column; min-width: 0; }
+
+    /* Topbar */
+    .topbar {
+      height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .page-title { font-size: 16px; font-weight: 700; color: var(--text); }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+    .scope-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+    }
+    .scope-pill label { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+    .scope-pill select {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 12.5px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Main Content */
+    .content { padding: 22px 26px 40px; flex: 1; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { color: var(--muted); font-size: 12.5px; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--text-2); }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-title { font-size: 14.5px; font-weight: 700; }
+    .panel-body { padding: 18px 20px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+
+    /* Controls & Buttons */
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fff; }
+    .btn-danger:hover { background: var(--danger-soft); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th { background: var(--surface-2); color: var(--text-2); font-weight: 700; font-size: 12px; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-green { background: var(--success-soft); color: var(--success); }
+    .b-gray { background: #e2e8f0; color: #475569; }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-danger { background: var(--danger-soft); color: var(--danger); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+    .b-teal { background: var(--teal-soft); color: var(--teal); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+    pre {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #cbd5e1; border-radius: 999px; transition: 0.2s;
+    }
+    .slider:before {
+      content: ""; position: absolute; height: 14px; width: 14px; left: 3px; bottom: 3px;
+      background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(16px); }
+
+    /* Drawer & Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      z-index: 50;
+    }
+    .overlay.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: -660px;
+      width: 640px;
+      max-width: 95vw;
+      height: 100vh;
+      background: #fff;
+      box-shadow: -8px 0 30px rgba(15, 23, 42, 0.16);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      transition: right 0.22s ease;
+    }
+    .drawer.open { right: 0; }
+    .drawer-head {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+
+    .modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 520px;
+      max-width: 92vw;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+      z-index: 70;
+      display: none;
+    }
+    .modal.open { display: block; }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .modal-body { padding: 18px 20px; }
+    .modal-foot {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .form-row { margin-bottom: 13px; }
+    .form-row label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
+    .form-row input, .form-row select, .form-row textarea { width: 100%; }
+
+    /* Sub Tabs */
+    .sub-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    .sub-tab {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .sub-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">IoT</div>
+      <div>
+        <div class="logo-text">IoT Platform</div>
+        <div class="logo-sub">云边协同多租户控制台</div>
+      </div>
+    </div>
+
+    <div class="menu">
+      <div class="menu-label">监控总览</div>
+      <div class="menu-item active" data-view="dashboard" onclick="nav('dashboard', '平台概览')">
+        <span class="menu-icon">📊</span><span>平台概览</span>
+      </div>
+
+      <div class="menu-label">空间与物模型</div>
+      <div class="menu-item" data-view="projects" onclick="nav('projects', '项目空间管理')">
+        <span class="menu-icon">🗂️</span><span>项目空间</span>
+      </div>
+      <div class="menu-item" data-view="products" onclick="nav('products', '产品与物模型 (TSL)')">
+        <span class="menu-icon">📦</span><span>产品与物模型</span>
+      </div>
+      <div class="menu-item" data-view="devices" onclick="nav('devices', '设备管理')">
+        <span class="menu-icon">📡</span><span>设备管理</span>
+      </div>
+
+      <div class="menu-label">流转与审计</div>
+      <div class="menu-item" data-view="rules" onclick="nav('rules', '数据转发规则引擎')">
+        <span class="menu-icon">🔀</span><span>数据转发规则</span>
+      </div>
+      <div class="menu-item" data-view="logs" onclick="nav('logs', '事件与指令审计')">
+        <span class="menu-icon">🧾</span><span>事件与指令审计</span>
+      </div>
+
+      <div class="menu-label">系统与权限</div>
+      <div class="menu-item" data-view="rbac" onclick="nav('rbac', '用户与角色权限 (RBAC)')">
+        <span class="menu-icon">🔐</span><span>用户与角色权限</span>
+      </div>
+    </div>
+
+    <div class="sidebar-status">
+      <div><strong>基础设施状态</strong></div>
+      <div class="status-row"><span><span class="dot dot-green"></span>VerneMQ 2.0</span><span>1883 / 8883</span></div>
+      <div class="status-row"><span><span class="dot dot-green"></span>TimescaleDB</span><span>PG 16</span></div>
+      <div class="status-row"><span><span class="dot dot-green"></span>Redis Stream</span><span>Online</span></div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="topTitle">平台概览</div>
+      </div>
+      <div class="topbar-right">
+        <div class="scope-pill">
+          <label>租户</label>
+          <select id="tenantSelect" onchange="onTenantChange()"></select>
+        </div>
+        <div class="scope-pill">
+          <label>项目空间</label>
+          <select id="projectSelect" onchange="renderAll()"></select>
+        </div>
+        <div class="scope-pill">
+          <label>当前身份</label>
+          <select id="actorSelect" onchange="onActorChange()"></select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content Views -->
+    <main class="content">
+      <!-- 1. Dashboard -->
+      <div id="view-dashboard" class="view active">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">近 12 小时标准物模型消息吞吐量 (条/小时)</div>
+              <span class="badge b-teal">边缘已过滤无效脏数据 ~62%</span>
+            </div>
+            <div class="panel-body">
+              <svg viewBox="0 0 640 210" style="width:100%;height:auto;display:block;">
+                <defs>
+                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28"/>
+                    <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.02"/>
+                  </linearGradient>
+                </defs>
+                <!-- Grid lines -->
+                <g stroke="#e2e8f0" stroke-width="1">
+                  <line x1="40" y1="20" x2="620" y2="20"/>
+                  <line x1="40" y1="65" x2="620" y2="65"/>
+                  <line x1="40" y1="110" x2="620" y2="110"/>
+                  <line x1="40" y1="155" x2="620" y2="155"/>
+                </g>
+                <g font-size="10.5" fill="#64748b">
+                  <text x="8" y="24">12k</text>
+                  <text x="14" y="69">8k</text>
+                  <text x="14" y="114">4k</text>
+                  <text x="20" y="159">0</text>
+                </g>
+                <!-- Area & Line -->
+                <path d="M 50 132 L 102 115 L 154 122 L 206 88 L 258 64 L 310 78 L 362 52 L 414 44 L 466 66 L 518 48 L 570 36 L 610 42 L 610 155 L 50 155 Z" fill="url(#areaGrad)"/>
+                <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="50,132 102,115 154,122 206,88 258,64 310,78 362,52 414,44 466,66 518,48 570,36 610,42"/>
+                <g fill="#2563eb">
+                  <circle cx="258" cy="64" r="3.5"/>
+                  <circle cx="414" cy="44" r="3.5"/>
+                  <circle cx="570" cy="36" r="3.5"/>
+                </g>
+                <g font-size="10.5" fill="#64748b" text-anchor="middle">
+                  <text x="50" y="178">13:00</text>
+                  <text x="154" y="178">15:00</text>
+                  <text x="258" y="178">17:00</text>
+                  <text x="362" y="178">19:00</text>
+                  <text x="466" y="178">21:00</text>
+                  <text x="570" y="178">23:00</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">最新平台事件流</div>
+              <button class="btn btn-sm" onclick="nav('logs', '事件与指令审计')">查看全部</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>时间</th><th>设备</th><th>事件</th><th>级别</th></tr></thead>
+                <tbody id="dashEventsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Projects -->
+      <div id="view-projects" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">项目空间列表</div>
+            <button class="btn btn-primary" onclick="openModal('modalProject')">+ 新建项目空间</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>项目 ID</th><th>项目名称</th><th>描述</th><th>设备数</th><th>创建时间</th></tr></thead>
+              <tbody id="projectsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Products & TSL -->
+      <div id="view-products" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">产品与物模型定义</div>
+            <button class="btn btn-primary" onclick="openModal('modalProduct')">+ 创建产品</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Product Key</th><th>产品名称</th><th>节点类型</th><th>TSL 能力数</th><th>说明</th><th>操作</th></tr></thead>
+              <tbody id="productsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.5 Full-Page TSL Designer -->
+      <div id="view-tsl-editor" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="toolbar">
+              <button class="btn btn-sm" onclick="nav('products', '产品与物模型 (TSL)')">← 返回产品列表</button>
+              <div>
+                <span style="font-weight:700;font-size:15px;" id="tslProdName">物模型设计器</span>
+                <span style="margin-left:8px;" id="tslProdMeta"></span>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary" onclick="saveTslPublish()">💾 保存并发布物模型</button>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="sub-tabs">
+              <div class="sub-tab active" id="tslTabProps" onclick="switchTslTab('props')">属性定义 (Properties) <span class="badge b-blue" id="tslCountProps">0</span></div>
+              <div class="sub-tab" id="tslTabEvents" onclick="switchTslTab('events')">事件定义 (Events) <span class="badge b-warn" id="tslCountEvents">0</span></div>
+              <div class="sub-tab" id="tslTabServices" onclick="switchTslTab('services')">服务 / 指令 (Services) <span class="badge b-purple" id="tslCountServices">0</span></div>
+              <div class="sub-tab" id="tslTabJson" onclick="switchTslTab('json')">TSL JSON 源码导入/编辑</div>
+            </div>
+
+            <!-- Properties Panel -->
+            <div id="tslPanelProps">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span style="color:var(--text-2);font-size:12.5px;">描述设备的持续状态或周期遥测字段（上报后自动合并至设备影子与通用时序超表）</span>
+                <button class="btn btn-sm btn-primary" onclick="openAddPropModal()">+ 添加属性</button>
+              </div>
+              <div class="table-wrap">
+                <table style="border:1px solid var(--border);">
+                  <thead><tr><th>标识符 (identifier)</th><th>属性名称</th><th>数据类型</th><th>读写模式</th><th>约束 / 单位</th><th>操作</th></tr></thead>
+                  <tbody id="tslPropsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Events Panel -->
+            <div id="tslPanelEvents" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span style="color:var(--text-2);font-size:12.5px;">描述设备异步上报的业务事件或告警（可被转发规则引擎匹配并推送给外部业务系统）</span>
+                <button class="btn btn-sm btn-primary" onclick="openModal('modalTslEvent')">+ 添加事件</button>
+              </div>
+              <div class="table-wrap">
+                <table style="border:1px solid var(--border);">
+                  <thead><tr><th>标识符 (identifier)</th><th>事件名称</th><th>事件级别</th><th>操作</th></tr></thead>
+                  <tbody id="tslEventsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Services Panel -->
+            <div id="tslPanelServices" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span style="color:var(--text-2);font-size:12.5px;">描述云端可向设备下发的远程指令（调用前自动按入参约束校验合法性）</span>
+                <button class="btn btn-sm btn-primary" onclick="openAddServiceModal()">+ 添加服务</button>
+              </div>
+              <div class="table-wrap">
+                <table style="border:1px solid var(--border);">
+                  <thead><tr><th>标识符 (identifier)</th><th>服务名称</th><th>入参列表与校验约束</th><th>操作</th></tr></thead>
+                  <tbody id="tslServicesBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- JSON Panel -->
+            <div id="tslPanelJson" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span style="color:var(--text-2);font-size:12.5px;">支持直接粘贴或修改完整 TSL JSON，点击应用后同步到可视化表格</span>
+                <button class="btn btn-sm btn-primary" onclick="applyTslJson()">✓ 应用 JSON 到设计器</button>
+              </div>
+              <textarea id="tslJsonEditor" rows="18" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Devices & Gateway Topology -->
+      <div id="view-devices" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="toolbar">
+              <input type="text" id="deviceSearch" placeholder="搜索 DeviceKey / 名称..." oninput="renderDevices()" />
+              <select id="deviceStatusFilter" onchange="renderDevices()">
+                <option value="">全部状态</option>
+                <option value="online">在线</option>
+                <option value="offline">离线</option>
+              </select>
+            </div>
+            <div class="toolbar">
+              <button class="btn" onclick="openBatchImportModal()">📥 批量导入</button>
+              <button class="btn btn-primary" onclick="openDeviceModal()">+ 注册设备</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>设备标识 (device_id)</th>
+                  <th>名称</th>
+                  <th>节点类型 / 归属网关</th>
+                  <th>项目空间</th>
+                  <th>状态</th>
+                  <th>最后活跃</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="devicesBody"></tbody>
+            </table>
+          </div>
+          <div id="devicePager" style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text-2);"></div>
+        </div>
+      </div>
+
+      <!-- 5. Forward Rules -->
+      <div id="view-rules" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">通用数据转发规则 (iot_forward_rules)</div>
+            <button class="btn btn-primary" onclick="openModal('modalRule')">+ 新建转发规则</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>规则名称 / ID</th>
+                  <th>匹配范围 (产品 / 类型 / 事件)</th>
+                  <th>转发目标</th>
+                  <th>启用</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Events & Service Audit -->
+      <div id="view-logs" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="sub-tabs" style="margin:0;border:none;">
+              <div class="sub-tab active" id="logTabEvents" onclick="switchLogTab('events')">通用事件日志 (iot_event_logs)</div>
+              <div class="sub-tab" id="logTabServices" onclick="switchLogTab('services')">指令下发审计 (iot_service_logs)</div>
+            </div>
+            <div class="toolbar" id="eventFilterBar">
+              <select id="eventLevelFilter" onchange="renderLogs()">
+                <option value="">全部级别</option>
+                <option value="INFO">INFO</option>
+                <option value="WARN">WARN</option>
+                <option value="ERROR">ERROR</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap" id="logsEventsWrap">
+            <table>
+              <thead><tr><th>时间</th><th>项目空间</th><th>产品 / 设备</th><th>Event ID</th><th>级别</th><th>Payload 摘要</th></tr></thead>
+              <tbody id="eventsBody"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap" id="logsServicesWrap" style="display:none;">
+            <table>
+              <thead><tr><th>时间</th><th>req_id</th><th>目标设备</th><th>服务 ID</th><th>入参</th><th>状态</th><th>耗时</th></tr></thead>
+              <tbody id="serviceLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. RBAC (Users & Roles) -->
+      <div id="view-rbac" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="sub-tabs" style="margin:0;border:none;">
+              <div class="sub-tab active" id="rbacTabUsers" onclick="switchRbacTab('users')">成员管理 (Users)</div>
+              <div class="sub-tab" id="rbacTabRoles" onclick="switchRbacTab('roles')">角色与权限点 (Roles)</div>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary" id="btnAddUser" onclick="openUserModal()">+ 添加成员</button>
+              <button class="btn btn-primary" id="btnAddRole" style="display:none;" onclick="openRoleModal()">+ 新建角色</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="rbacUsersWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>成员姓名 / 账号</th>
+                  <th>绑定角色</th>
+                  <th>授权项目空间范围</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="rbacUsersBody"></tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap" id="rbacRolesWrap" style="display:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>角色标识 / 名称</th>
+                  <th>说明</th>
+                  <th>已授权限点 (Permissions)</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="rbacRolesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
+
+<!-- Right Drawer (TSL Viewer / Device Detail & Debug) -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div style="font-weight:700;font-size:15.5px;" id="drawerTitle">详情</div>
+      <div style="font-size:12px;color:var(--muted);" id="drawerSub"></div>
+    </div>
+    <button class="btn btn-sm" onclick="closeAllOverlays()">✕ 关闭</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- Modal: Create Project -->
+<div class="modal" id="modalProject">
+  <div class="modal-head"><span>新建项目空间</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>项目 ID (project_id)</label><input type="text" id="newProjId" placeholder="例如：proj_airport_north" /></div>
+    <div class="form-row"><label>项目名称</label><input type="text" id="newProjName" placeholder="例如：北区低空防务空间" /></div>
+    <div class="form-row"><label>描述</label><input type="text" id="newProjDesc" placeholder="可选项目说明" /></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitProject()">创建</button>
+  </div>
+</div>
+
+<!-- Modal: Create Product -->
+<div class="modal" id="modalProduct">
+  <div class="modal-head"><span>创建产品与物模型</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>Product Key</label><input type="text" id="newProdKey" placeholder="例如：radar_sensor_x1" /></div>
+    <div class="form-row"><label>产品名称</label><input type="text" id="newProdName" placeholder="例如：低空相控阵雷达" /></div>
+    <div class="form-row">
+      <label>节点类型 (node_type)</label>
+      <select id="newProdNodeType">
+        <option value="DIRECT" selected>DIRECT（直连 MQTT 设备）</option>
+        <option value="GATEWAY">GATEWAY（边缘计算网关）</option>
+        <option value="SUB_DEVICE">SUB_DEVICE（边缘网关子设备）</option>
+      </select>
+    </div>
+    <div class="form-row"><label>产品描述</label><input type="text" id="newProdDesc" placeholder="设备能力简要说明" /></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitProduct()">创建产品</button>
+  </div>
+</div>
+
+<!-- Modal: Register Device -->
+<div class="modal" id="modalDevice">
+  <div class="modal-head"><span>注册设备</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>所属产品</label><select id="newDevProduct"></select></div>
+    <div class="form-row"><label>所属项目空间</label><select id="newDevProject"></select></div>
+    <div class="form-row"><label>设备标识 (device_key，如 IMEI / SN)</label><input type="text" id="newDevKey" placeholder="例如：866999000111222" /></div>
+    <div class="form-row"><label>设备名称</label><input type="text" id="newDevName" placeholder="例如：南区侦测站-3号" /></div>
+    <div class="form-row"><label>所属边缘网关 (parent_device_id，子设备可选)</label><select id="newDevParent"></select></div>
+    <div class="form-row"><label>认证密钥 (device_secret)</label><input type="text" id="newDevSecret" value="dev_secret_888" /></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitDevice()">注册并生成凭证</button>
+  </div>
+</div>
+
+<!-- Modal: Batch Import Devices -->
+<div class="modal" id="modalBatchImport" style="width:620px;">
+  <div class="modal-head"><span>批量导入注册设备</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-row"><label>目标产品 (product_key)</label><select id="batchDevProduct"></select></div>
+      <div class="form-row"><label>目标项目空间 (project_id)</label><select id="batchDevProject"></select></div>
+    </div>
+    <div class="form-row"><label>归属边缘网关 (parent_device_id，子设备可选)</label><select id="batchDevParent"></select></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <label style="font-size:12.5px;font-weight:600;color:var(--text-2);">上传 CSV 文件或直接粘贴（格式：<code>device_key,name,device_secret</code>）</label>
+      <div class="toolbar">
+        <button class="btn btn-sm" onclick="downloadImportTemplate()">⬇ 下载 CSV 模板</button>
+        <label class="btn btn-sm" style="margin:0;cursor:pointer;">
+          📂 选择 CSV 文件
+          <input type="file" id="batchCsvFile" accept=".csv,.txt" style="display:none;" onchange="handleCsvFileUpload(event)" />
+        </label>
+      </div>
+    </div>
+    <div class="form-row">
+      <textarea id="batchCsvText" rows="6" placeholder="每行一台设备，device_secret 留空将自动生成随机一机一密，示例：&#10;866123456789101,东区侦测站-3号,&#10;866123456789102,东区侦测站-4号,custom_sec_02&#10;866123456789103,东区侦测站-5号," oninput="previewBatchCsv()"></textarea>
+    </div>
+    <div id="batchPreviewBar" style="font-size:12px;color:var(--text-2);margin-bottom:8px;">等待输入设备清单...</div>
+    <div id="batchResultBox" style="display:none;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" id="btnExportCreds" style="display:none;" onclick="exportLastBatchCreds()">⬇ 导出新设备凭证 CSV</button>
+    <button class="btn" onclick="closeAllOverlays()">关闭</button>
+    <button class="btn btn-primary" onclick="submitBatchImport()">🚀 开始批量导入</button>
+  </div>
+</div>
+
+<!-- Modal: Create Rule -->
+<div class="modal" id="modalRule">
+  <div class="modal-head"><span>新建数据转发规则</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>规则名称</label><input type="text" id="newRuleName" placeholder="例如：紧急告警推钉钉机器人" /></div>
+    <div class="form-row"><label>匹配产品 (product_key，* 表示全部)</label><input type="text" id="newRuleProd" value="*" /></div>
+    <div class="form-row">
+      <label>消息类型 (message_type)</label>
+      <select id="newRuleMsgType">
+        <option value="EVENT">EVENT（事件）</option>
+        <option value="PROPERTY">PROPERTY（属性）</option>
+        <option value="STATUS">STATUS（上下线）</option>
+        <option value="*">*（全部）</option>
+      </select>
+    </div>
+    <div class="form-row"><label>事件 ID (event_id，* 表示全部)</label><input type="text" id="newRuleEventId" value="*" /></div>
+    <div class="form-row">
+      <label>目标类型 (target_type)</label>
+      <select id="newRuleTargetType" onchange="toggleRuleTargetInput()">
+        <option value="WEBHOOK">WEBHOOK (HTTP POST)</option>
+        <option value="REDIS_STREAM">REDIS_STREAM (高吞吐队列)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label id="ruleTargetLabel">Webhook URL</label>
+      <input type="text" id="newRuleTargetVal" placeholder="http://biz-app:9000/iot/callback" />
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitRule()">保存规则</button>
+  </div>
+</div>
+
+<!-- Modal: Add TSL Property -->
+<div class="modal" id="modalTslProp">
+  <div class="modal-head"><span>添加物模型属性 (Property)</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>属性标识符 (identifier)</label><input type="text" id="tslPropId" placeholder="例如：temperature 或 battery_pct" /></div>
+    <div class="form-row"><label>属性名称</label><input type="text" id="tslPropName" placeholder="例如：机身温度" /></div>
+    <div class="form-row">
+      <label>数据类型 (dataType)</label>
+      <select id="tslPropType" onchange="togglePropExtra()">
+        <option value="int">int（整数）</option>
+        <option value="double">double（浮点数）</option>
+        <option value="string">string（字符串）</option>
+        <option value="bool">bool（布尔）</option>
+        <option value="enum">enum（枚举）</option>
+        <option value="struct">struct（结构体）</option>
+        <option value="array">array（数组）</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>读写模式 (accessMode)</label>
+      <select id="tslPropAccess">
+        <option value="r">r（只读）</option>
+        <option value="rw">rw（读写）</option>
+      </select>
+    </div>
+    <div id="tslPropRangeBox" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+      <div class="form-row"><label>最小值 (min)</label><input type="number" id="tslPropMin" placeholder="可选" /></div>
+      <div class="form-row"><label>最大值 (max)</label><input type="number" id="tslPropMax" placeholder="可选" /></div>
+      <div class="form-row"><label>单位 (unit)</label><input type="text" id="tslPropUnit" placeholder="如 ms / ℃" /></div>
+    </div>
+    <div class="form-row" id="tslPropEnumBox" style="display:none;">
+      <label>枚举允许值（英文逗号分隔）</label>
+      <input type="text" id="tslPropEnum" placeholder="例如：dhcp,static" />
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitTslProp()">添加到物模型</button>
+  </div>
+</div>
+
+<!-- Modal: Add TSL Event -->
+<div class="modal" id="modalTslEvent">
+  <div class="modal-head"><span>添加物模型事件 (Event)</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>事件标识符 (identifier)</label><input type="text" id="tslEventId" placeholder="例如：target_detected 或 over_temp" /></div>
+    <div class="form-row"><label>事件名称</label><input type="text" id="tslEventName" placeholder="例如：雷达目标捕获事件" /></div>
+    <div class="form-row">
+      <label>事件级别 (level)</label>
+      <select id="tslEventLevel">
+        <option value="INFO">INFO（普通信息）</option>
+        <option value="WARN">WARN（告警）</option>
+        <option value="ERROR">ERROR（严重故障）</option>
+      </select>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitTslEvent()">添加到物模型</button>
+  </div>
+</div>
+
+<!-- Modal: Add TSL Service -->
+<div class="modal" id="modalTslService" style="width:600px;">
+  <div class="modal-head"><span>添加物模型服务 / 指令 (Service)</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-row"><label>服务标识符 (identifier)</label><input type="text" id="tslSvcId" placeholder="例如：set_scan_rate" /></div>
+      <div class="form-row"><label>服务名称</label><input type="text" id="tslSvcName" placeholder="例如：设置扫描频率" /></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px;">
+      <label style="font-size:12.5px;font-weight:600;color:var(--text-2);">入参定义 (inputs，用于自动校验下发参数)</label>
+      <button class="btn btn-sm" onclick="addServiceParamRow()">+ 添加入参</button>
+    </div>
+    <div id="tslSvcParamsContainer" style="max-height:220px;overflow-y:auto;"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitTslService()">添加到物模型</button>
+  </div>
+</div>
+
+<!-- Modal: Add RBAC User -->
+<div class="modal" id="modalUser">
+  <div class="modal-head"><span>添加租户成员</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div class="form-row"><label>成员姓名</label><input type="text" id="newUserName" placeholder="例如：张工" /></div>
+    <div class="form-row"><label>登录账号 / 邮箱</label><input type="text" id="newUserAccount" placeholder="例如：zhang@company.com" /></div>
+    <div class="form-row"><label>分配角色</label><select id="newUserRole"></select></div>
+    <div class="form-row"><label>数据授权范围（项目空间）</label><select id="newUserScope"></select></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitUser()">确认添加</button>
+  </div>
+</div>
+
+<!-- Modal: Add/Edit RBAC Role -->
+<div class="modal" id="modalRole" style="width:560px;">
+  <div class="modal-head"><span id="modalRoleTitle">新建角色</span><button class="btn btn-sm" onclick="closeAllOverlays()">✕</button></div>
+  <div class="modal-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-row"><label>角色标识 (role_key)</label><input type="text" id="roleKeyInput" placeholder="例如：field_operator" /></div>
+      <div class="form-row"><label>角色名称</label><input type="text" id="roleNameInput" placeholder="例如：现场运维员" /></div>
+    </div>
+    <div class="form-row"><label>角色描述</label><input type="text" id="roleDescInput" placeholder="简要说明该角色的职责范围" /></div>
+    <div class="form-row">
+      <label>勾选功能权限点</label>
+      <div id="rolePermsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;"></div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeAllOverlays()">取消</button>
+    <button class="btn btn-primary" onclick="submitRole()">保存角色权限</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ==================== Mock State (100% 对齐 init.sql 与 PlatformController) ====================
+  const state = {
+    currentTenant: 'tenant_demo',
+    currentProject: '',
+    tenants: [
+      { tenant_id: 'tenant_demo', name: '默认演示租户 (低空安防)' },
+      { tenant_id: 'tenant_energy', name: '智慧能源租户' }
+    ],
+    projects: [
+      { project_id: 'proj_low_altitude', tenant_id: 'tenant_demo', name: '低空安防示范区', description: '云边协同无人机 RID 侦测项目空间', created_at: '2026-11-26 13:20' },
+      { project_id: 'proj_park_guard', tenant_id: 'tenant_demo', name: '高新园区周界防护', description: '园区多点侦测与联动告警', created_at: '2026-11-27 10:05' },
+      { project_id: 'proj_solar_grid', tenant_id: 'tenant_energy', name: '光伏电站监控', description: '逆变器与气象采集', created_at: '2026-11-28 09:12' }
+    ],
+    products: [
+      {
+        product_key: 'edge_gateway_box',
+        tenant_id: 'tenant_demo',
+        name: '现场边缘计算网关',
+        node_type: 'GATEWAY',
+        description: '负责南向协议编解码（TCP 8888/8889、Modbus 等）与北向标准物模型代理上云',
+        thing_model: {
+          version: '1.0',
+          properties: [
+            { identifier: 'cpu_usage', name: 'CPU使用率', dataType: 'double', accessMode: 'r', unit: '%' },
+            { identifier: 'sub_device_count', name: '在线子设备数', dataType: 'int', accessMode: 'r' }
+          ],
+          events: [{ identifier: 'device_offline', name: '网关离线', level: 'WARN' }],
+          services: []
+        }
+      },
+      {
+        product_key: 'esp32_rid_detector',
+        tenant_id: 'tenant_demo',
+        name: 'ESP32-S3/C3 无人机 RID 侦测站',
+        node_type: 'SUB_DEVICE',
+        description: '挂载在边缘网关下的 Wi-Fi/BLE RID 监听及 GPS 侦测终端',
+        thing_model: {
+          version: '1.0',
+          properties: [
+            { identifier: 'gps', name: '设备GPS定位', dataType: 'struct', accessMode: 'r' },
+            { identifier: 'gps_interval_ms', name: 'GPS上报周期', dataType: 'int', accessMode: 'rw', min: 100, max: 600000, unit: 'ms' },
+            { identifier: 'network_info', name: '设备网络与运行信息', dataType: 'struct', accessMode: 'r' }
+          ],
+          events: [
+            { identifier: 'rid_detected', name: '无人机RID侦测事件', level: 'INFO' },
+            { identifier: 'rid_abnormal_status', name: '无人机异常运行状态告警', level: 'ERROR' },
+            { identifier: 'device_offline', name: '侦测终端离线事件', level: 'WARN' }
+          ],
+          services: [
+            { identifier: 'get_info', name: '查询设备状态', inputs: [] },
+            { identifier: 'set_gps', name: '修改GPS上报间隔', inputs: [{ identifier: 'interval_ms', dataType: 'int', required: true, min: 100, max: 600000 }] },
+            { identifier: 'set_sources', name: '设置推送数据源', inputs: [{ identifier: 'sources', dataType: 'array', required: true }] },
+            { identifier: 'set_ip_mode', name: '切换DHCP/静态IP', inputs: [{ identifier: 'mode', dataType: 'enum', required: true, enumValues: ['dhcp', 'static'] }] }
+          ]
+        }
+      },
+      {
+        product_key: 'solar_inverter_v2',
+        tenant_id: 'tenant_energy',
+        name: '并网光伏逆变器',
+        node_type: 'DIRECT',
+        description: '标准物模型直连发电计量终端',
+        thing_model: {
+          version: '1.0',
+          properties: [{ identifier: 'power_kw', name: '实时功率', dataType: 'double', accessMode: 'r', unit: 'kW' }],
+          events: [{ identifier: 'over_temp', name: '过温告警', level: 'ERROR' }],
+          services: [{ identifier: 'reboot', name: '远程重启', inputs: [] }]
+        }
+      }
+    ],
+    devices: [
+      {
+        device_id: 'edge_gateway_box:gw-site-01',
+        tenant_id: 'tenant_demo',
+        project_id: 'proj_low_altitude',
+        product_key: 'edge_gateway_box',
+        device_key: 'gw-site-01',
+        parent_device_id: null,
+        name: '东区边缘计算盒子-01',
+        device_secret: 'gw_secret_123',
+        online_status: true,
+        last_seen_at: '2026-11-29 01:08:42',
+        shadow_reported: { cpu_usage: 18.4, sub_device_count: 2, role: 'edge_gateway' }
+      },
+      {
+        device_id: 'esp32_rid_detector:866123456789012',
+        tenant_id: 'tenant_demo',
+        project_id: 'proj_low_altitude',
+        product_key: 'esp32_rid_detector',
+        device_key: '866123456789012',
+        parent_device_id: 'edge_gateway_box:gw-site-01',
+        name: '侦测站-东区1号',
+        device_secret: 'sub_placeholder_1',
+        online_status: true,
+        last_seen_at: '2026-11-29 01:08:55',
+        shadow_reported: {
+          gps_interval_ms: 10000,
+          gps: { lat: 22.7499338, lon: 113.8866923, alt_m: 86.0, fixq: 1, sats: 12, hdop: 0.95 },
+          network_info: { mac: '02:11:22:33:44:55', ip: '192.168.1.20', data_port: 8888 }
+        }
+      },
+      {
+        device_id: 'esp32_rid_detector:864804079386173',
+        tenant_id: 'tenant_demo',
+        project_id: 'proj_low_altitude',
+        product_key: 'esp32_rid_detector',
+        device_key: '864804079386173',
+        parent_device_id: 'edge_gateway_box:gw-site-01',
+        name: '侦测站-西区2号',
+        device_secret: 'sub_placeholder_2',
+        online_status: false,
+        last_seen_at: '2026-11-28 22:15:10',
+        shadow_reported: { gps_interval_ms: 60000 }
+      },
+      {
+        device_id: 'solar_inverter_v2:INV-001',
+        tenant_id: 'tenant_energy',
+        project_id: 'proj_solar_grid',
+        product_key: 'solar_inverter_v2',
+        device_key: 'INV-001',
+        parent_device_id: null,
+        name: '1号屋顶逆变器',
+        device_secret: 'inv_secret_01',
+        online_status: true,
+        last_seen_at: '2026-11-29 01:07:00',
+        shadow_reported: { power_kw: 42.8 }
+      }
+    ],
+    rules: [
+      {
+        rule_id: 'rule_demo_stream',
+        tenant_id: 'tenant_demo',
+        project_id: 'proj_low_altitude',
+        name: '高频事件流转至 Redis Stream',
+        product_key: '*',
+        message_type: 'EVENT',
+        event_id: '*',
+        target_type: 'REDIS_STREAM',
+        target_config: { stream_key: 'iot:stream:tenant_demo:proj_low_altitude' },
+        enabled: true
+      },
+      {
+        rule_id: 'rule_alert_webhook',
+        tenant_id: 'tenant_demo',
+        project_id: 'proj_low_altitude',
+        name: '无人机紧急状态 Webhook 通知',
+        product_key: 'esp32_rid_detector',
+        message_type: 'EVENT',
+        event_id: 'rid_abnormal_status',
+        target_type: 'WEBHOOK',
+        target_config: { url: 'http://low-altitude-biz:9000/api/alerts/webhook' },
+        enabled: true
+      }
+    ],
+    events: [
+      { ts: '01:08:55', tenant_id: 'tenant_demo', project_id: 'proj_low_altitude', product_key: 'esp32_rid_detector', device_key: '866123456789012', event_id: 'rid_detected', level: 'INFO', payload: { standard: 'GB 46750-2025', drone_key: '1581F8HGX261H00A1CJ1', drone_model: 'Matrice 4TD', weight_class: '轻型', rssi_dbm: -71 } },
+      { ts: '01:06:12', tenant_id: 'tenant_demo', project_id: 'proj_low_altitude', product_key: 'esp32_rid_detector', device_key: '866123456789012', event_id: 'rid_abnormal_status', level: 'ERROR', payload: { standard: 'GB 42590-2023', drone_key: 'MAC:AA:BB:CC:DD:EE:FF', ua_type: '多旋翼', operation_status: '紧急' } },
+      { ts: '22:15:10', tenant_id: 'tenant_demo', project_id: 'proj_low_altitude', product_key: 'esp32_rid_detector', device_key: '864804079386173', event_id: 'device_offline', level: 'WARN', payload: { reason: 'tcp_8888_disconnected' } },
+      { ts: '01:05:00', tenant_id: 'tenant_energy', project_id: 'proj_solar_grid', product_key: 'solar_inverter_v2', device_key: 'INV-001', event_id: 'over_temp', level: 'ERROR', payload: { temp_c: 86.5 } }
+    ],
+    serviceLogs: [
+      { ts: '01:02:18', tenant_id: 'tenant_demo', project_id: 'proj_low_altitude', req_id: 'req-9f81a2c401', device_id: 'esp32_rid_detector:866123456789012', service_id: 'set_gps', input: { interval_ms: 10000 }, status: 'SUCCESS', latency_ms: 42 },
+      { ts: '00:55:04', tenant_id: 'tenant_demo', project_id: 'proj_low_altitude', req_id: 'req-7b12c8e910', device_id: 'esp32_rid_detector:864804079386173', service_id: 'get_info', input: {}, status: 'TIMEOUT', latency_ms: 5002 }
+    ],
+    permissionsCatalog: [
+      { code: 'project:manage', label: '项目空间管理' },
+      { code: 'product:write', label: '产品与物模型编辑' },
+      { code: 'device:write', label: '设备注册 / 批量导入' },
+      { code: 'device:invoke', label: '远程指令下发调试' },
+      { code: 'rule:manage', label: '数据转发规则配置' },
+      { code: 'log:read', label: '事件与审计日志查看' },
+      { code: 'rbac:manage', label: '用户与角色权限管理' }
+    ],
+    roles: [
+      { role_key: 'tenant_admin', name: '租户管理员', desc: '拥有当前租户下全部管理与控制权限', perms: ['project:manage', 'product:write', 'device:write', 'device:invoke', 'rule:manage', 'log:read', 'rbac:manage'], builtin: true },
+      { role_key: 'ops_engineer', name: '运维工程师', desc: '负责设备入网、批量导入、远程调试与日志排查', perms: ['device:write', 'device:invoke', 'rule:manage', 'log:read'], builtin: true },
+      { role_key: 'viewer', name: '只读观察员', desc: '仅可查看概览、设备影子与日志，禁止写操作与控制下发', perms: ['log:read'], builtin: true }
+    ],
+    users: [
+      { user_id: 'u_01', tenant_id: 'tenant_demo', name: '陈管理员', account: 'admin@demo.io', role_key: 'tenant_admin', project_scope: '*', enabled: true },
+      { user_id: 'u_02', tenant_id: 'tenant_demo', name: '李运维', account: 'ops@demo.io', role_key: 'ops_engineer', project_scope: 'proj_low_altitude', enabled: true },
+      { user_id: 'u_03', tenant_id: 'tenant_demo', name: '王观察员', account: 'viewer@demo.io', role_key: 'viewer', project_scope: 'proj_low_altitude', enabled: true },
+      { user_id: 'u_04', tenant_id: 'tenant_energy', name: '赵主管', account: 'admin@energy.io', role_key: 'tenant_admin', project_scope: '*', enabled: true }
+    ],
+    currentActorRole: 'tenant_admin'
+  };
+
+  // ==================== Helpers ====================
+  function scoped(list, checkProject = true) {
+    return list.filter(x => {
+      if (x.tenant_id !== state.currentTenant) return false;
+      if (checkProject && state.currentProject && x.project_id && x.project_id !== state.currentProject) return false;
+      return true;
+    });
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function nav(viewId, title) {
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.toggle('active', m.dataset.view === viewId));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewId));
+    document.getElementById('topTitle').textContent = title;
+  }
+
+  function initScopes() {
+    const tSel = document.getElementById('tenantSelect');
+    tSel.innerHTML = state.tenants.map(t => `<option value="${t.tenant_id}">${t.name}</option>`).join('');
+    tSel.value = state.currentTenant;
+    refreshProjectSelect();
+    refreshActorSelect();
+  }
+
+  function refreshActorSelect() {
+    const aSel = document.getElementById('actorSelect');
+    aSel.innerHTML = state.roles.map(r => `<option value="${r.role_key}">${r.name}</option>`).join('');
+    aSel.value = state.currentActorRole;
+  }
+
+  function hasPerm(code) {
+    const role = state.roles.find(r => r.role_key === state.currentActorRole);
+    return role ? role.perms.includes(code) : false;
+  }
+
+  function onActorChange() {
+    state.currentActorRole = document.getElementById('actorSelect').value;
+    const role = state.roles.find(r => r.role_key === state.currentActorRole);
+    toast(`已切换模拟身份：${role?.name}（权限数：${role?.perms.length || 0}）`);
+    renderAll();
+  }
+
+  function refreshProjectSelect() {
+    const pSel = document.getElementById('projectSelect');
+    const projs = state.projects.filter(p => p.tenant_id === state.currentTenant);
+    pSel.innerHTML = `<option value="">全部项目空间</option>` + projs.map(p => `<option value="${p.project_id}">${p.name}</option>`).join('');
+    if (!projs.some(p => p.project_id === state.currentProject)) state.currentProject = '';
+    pSel.value = state.currentProject;
+  }
+
+  function onTenantChange() {
+    state.currentTenant = document.getElementById('tenantSelect').value;
+    state.currentProject = '';
+    refreshProjectSelect();
+    renderAll();
+  }
+
+  function renderAll() {
+    state.currentProject = document.getElementById('projectSelect').value;
+    renderDashboard();
+    renderProjects();
+    renderProducts();
+    renderDevices();
+    renderRules();
+    renderLogs();
+    renderRbac();
+  }
+
+  // ==================== Render Views ====================
+  function renderDashboard() {
+    const prods = scoped(state.products, false);
+    const devs = scoped(state.devices);
+    const online = devs.filter(d => d.online_status).length;
+    const rules = scoped(state.rules).filter(r => r.enabled).length;
+    const evts = scoped(state.events);
+
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">产品模型数 (Products)</div>
+        <div class="kpi-val">${prods.length}</div>
+        <div class="kpi-sub">含网关 ${prods.filter(p=>p.node_type==='GATEWAY').length} · 子设备 ${prods.filter(p=>p.node_type==='SUB_DEVICE').length}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">在线设备 / 总设备</div>
+        <div class="kpi-val" style="color:var(--success);">${online} <span style="font-size:16px;color:var(--muted);">/ ${devs.length}</span></div>
+        <div class="kpi-sub">在线率 ${devs.length ? Math.round(online * 100 / devs.length) : 0}%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">活跃数据转发规则</div>
+        <div class="kpi-val" style="color:var(--purple);">${rules}</div>
+        <div class="kpi-sub">支持 Webhook 与 Redis Stream</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">近期事件记录</div>
+        <div class="kpi-val" style="color:var(--primary);">${evts.length}</div>
+        <div class="kpi-sub">异常告警 ${evts.filter(e=>e.level==='ERROR').length} 条</div>
+      </div>
+    `;
+
+    document.getElementById('dashEventsBody').innerHTML = evts.slice(0, 5).map(e => `
+      <tr>
+        <td>${e.ts}</td>
+        <td><code>${e.device_key}</code></td>
+        <td><code>${e.event_id}</code></td>
+        <td><span class="badge ${e.level==='ERROR'?'b-danger':e.level==='WARN'?'b-warn':'b-blue'}">${e.level}</span></td>
+      </tr>
+    `).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">暂无事件</td></tr>`;
+  }
+
+  function renderProjects() {
+    const projs = state.projects.filter(p => p.tenant_id === state.currentTenant);
+    document.getElementById('projectsBody').innerHTML = projs.map(p => {
+      const cnt = state.devices.filter(d => d.project_id === p.project_id).length;
+      return `
+        <tr>
+          <td><code>${p.project_id}</code></td>
+          <td><strong>${p.name}</strong></td>
+          <td style="color:var(--text-2);">${p.description || '-'}</td>
+          <td><span class="badge b-blue">${cnt} 台</span></td>
+          <td style="color:var(--muted);">${p.created_at}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function renderProducts() {
+    const prods = scoped(state.products, false);
+    document.getElementById('productsBody').innerHTML = prods.map(p => {
+      const m = p.thing_model;
+      const badgeCls = p.node_type === 'GATEWAY' ? 'b-teal' : p.node_type === 'SUB_DEVICE' ? 'b-purple' : 'b-blue';
+      return `
+        <tr>
+          <td><code>${p.product_key}</code></td>
+          <td><strong>${p.name}</strong></td>
+          <td><span class="badge ${badgeCls}">${p.node_type}</span></td>
+          <td>属性 ${m.properties.length} · 事件 ${m.events.length} · 服务 ${m.services.length}</td>
+          <td style="color:var(--text-2);max-width:260px;">${p.description || '-'}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="openTslEditor('${p.product_key}')">🧩 物模型设计器</button>
+            <button class="btn btn-sm" onclick="openTslDrawer('${p.product_key}')">快速预览</button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  let devicePage = 1;
+  let devicePageSize = 10;
+
+  function renderDevices() {
+    const kw = (document.getElementById('deviceSearch')?.value || '').toLowerCase();
+    const st = document.getElementById('deviceStatusFilter')?.value || '';
+    const allDevs = scoped(state.devices).filter(d => {
+      if (kw && !d.device_key.toLowerCase().includes(kw) && !d.name.toLowerCase().includes(kw)) return false;
+      if (st === 'online' && !d.online_status) return false;
+      if (st === 'offline' && d.online_status) return false;
+      return true;
+    });
+
+    const totalPages = Math.max(1, Math.ceil(allDevs.length / devicePageSize));
+    if (devicePage > totalPages) devicePage = totalPages;
+    const start = (devicePage - 1) * devicePageSize;
+    const devs = allDevs.slice(start, start + devicePageSize);
+
+    document.getElementById('devicesBody').innerHTML = devs.map(d => {
+      const prod = state.products.find(p => p.product_key === d.product_key);
+      const nodeType = prod ? prod.node_type : 'DIRECT';
+      const parentInfo = d.parent_device_id ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">↳ ${d.parent_device_id}</div>` : '';
+      return `
+        <tr>
+          <td><code>${d.device_id}</code></td>
+          <td><strong>${d.name}</strong></td>
+          <td><span class="badge ${nodeType==='GATEWAY'?'b-teal':nodeType==='SUB_DEVICE'?'b-purple':'b-blue'}">${nodeType}</span>${parentInfo}</td>
+          <td><code>${d.project_id}</code></td>
+          <td>${d.online_status ? '<span class="badge b-green"><span class="dot dot-green"></span>在线</span>' : '<span class="badge b-gray"><span class="dot dot-gray"></span>离线</span>'}</td>
+          <td style="color:var(--muted);">${d.last_seen_at}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="openDeviceDrawer('${d.device_id}')">影子 / 远程调试</button>
+          </td>
+        </tr>`;
+    }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">当前筛选条件下暂无设备</td></tr>`;
+
+    const pager = document.getElementById('devicePager');
+    if (pager) {
+      pager.innerHTML = `
+        <span>共 <strong>${allDevs.length}</strong> 台设备 · 第 ${devicePage} / ${totalPages} 页</span>
+        <div class="toolbar">
+          <select style="padding:4px 8px;font-size:12px;" onchange="devicePageSize=Number(this.value);devicePage=1;renderDevices();">
+            ${[10, 20, 50].map(sz => `<option value="${sz}" ${sz===devicePageSize?'selected':''}>${sz} 条/页</option>`).join('')}
+          </select>
+          <button class="btn btn-sm" ${devicePage<=1?'disabled':''} onclick="devicePage--;renderDevices();">上一页</button>
+          <button class="btn btn-sm" ${devicePage>=totalPages?'disabled':''} onclick="devicePage++;renderDevices();">下一页</button>
+        </div>
+      `;
+    }
+  }
+
+  function renderRules() {
+    const rules = scoped(state.rules);
+    document.getElementById('rulesBody').innerHTML = rules.map(r => {
+      const targetTxt = r.target_type === 'WEBHOOK' ? r.target_config.url : r.target_config.stream_key;
+      return `
+        <tr>
+          <td><strong>${r.name}</strong><div style="font-size:11.5px;color:var(--muted);"><code>${r.rule_id}</code></div></td>
+          <td>产品 <code>${r.product_key}</code> · 类型 <code>${r.message_type}</code> · 事件 <code>${r.event_id}</code></td>
+          <td><span class="badge ${r.target_type==='WEBHOOK'?'b-purple':'b-teal'}">${r.target_type}</span> <code>${targetTxt}</code></td>
+          <td>
+            <label class="switch">
+              <input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="toggleRule('${r.rule_id}')">
+              <span class="slider"></span>
+            </label>
+          </td>
+          <td><button class="btn btn-sm btn-danger" onclick="deleteRule('${r.rule_id}')">删除</button></td>
+        </tr>`;
+    }).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">暂无转发规则</td></tr>`;
+  }
+
+  function renderLogs() {
+    const lv = document.getElementById('eventLevelFilter')?.value || '';
+    const evts = scoped(state.events).filter(e => !lv || e.level === lv);
+    document.getElementById('eventsBody').innerHTML = evts.map(e => `
+      <tr>
+        <td>${e.ts}</td>
+        <td><code>${e.project_id}</code></td>
+        <td><code>${e.product_key}</code> / <strong>${e.device_key}</strong></td>
+        <td><code>${e.event_id}</code></td>
+        <td><span class="badge ${e.level==='ERROR'?'b-danger':e.level==='WARN'?'b-warn':'b-blue'}">${e.level}</span></td>
+        <td style="max-width:340px;font-family:monospace;font-size:11.5px;color:var(--text-2);">${JSON.stringify(e.payload)}</td>
+      </tr>
+    `).join('');
+
+    const slogs = scoped(state.serviceLogs);
+    document.getElementById('serviceLogsBody').innerHTML = slogs.map(s => `
+      <tr>
+        <td>${s.ts}</td>
+        <td><code>${s.req_id}</code></td>
+        <td><code>${s.device_id}</code></td>
+        <td><code>${s.service_id}</code></td>
+        <td style="font-family:monospace;font-size:11.5px;">${JSON.stringify(s.input)}</td>
+        <td><span class="badge ${s.status==='SUCCESS'?'b-green':s.status==='TIMEOUT'?'b-warn':'b-danger'}">${s.status}</span></td>
+        <td>${s.latency_ms} ms</td>
+      </tr>
+    `).join('');
+  }
+
+  function switchLogTab(tab) {
+    document.getElementById('logTabEvents').classList.toggle('active', tab === 'events');
+    document.getElementById('logTabServices').classList.toggle('active', tab === 'services');
+    document.getElementById('logsEventsWrap').style.display = tab === 'events' ? 'block' : 'none';
+    document.getElementById('logsServicesWrap').style.display = tab === 'services' ? 'block' : 'none';
+    document.getElementById('eventFilterBar').style.display = tab === 'events' ? 'flex' : 'none';
+  }
+
+  // ==================== Drawers ====================
+  function openTslDrawer(productKey) {
+    const p = state.products.find(x => x.product_key === productKey);
+    if (!p) return;
+    document.getElementById('drawerTitle').textContent = `物模型 TSL — ${p.name}`;
+    document.getElementById('drawerSub').textContent = `product_key: ${p.product_key} · 节点类型: ${p.node_type}`;
+    const m = p.thing_model;
+    document.getElementById('drawerBody').innerHTML = `
+      <h4 style="margin:0 0 8px;">属性 (Properties: ${m.properties.length})</h4>
+      <table style="margin-bottom:18px;border:1px solid var(--border);">
+        <thead><tr><th>标识符</th><th>名称</th><th>类型</th><th>读写 / 约束</th></tr></thead>
+        <tbody>${m.properties.map(x => `<tr><td><code>${x.identifier}</code></td><td>${x.name}</td><td>${x.dataType}</td><td>${x.accessMode || 'r'}${x.min!=null ? ` (${x.min}..${x.max} ${x.unit||''})` : ''}</td></tr>`).join('') || '<tr><td colspan="4">无</td></tr>'}</tbody>
+      </table>
+
+      <h4 style="margin:0 0 8px;">事件 (Events: ${m.events.length})</h4>
+      <table style="margin-bottom:18px;border:1px solid var(--border);">
+        <thead><tr><th>标识符</th><th>名称</th><th>级别</th></tr></thead>
+        <tbody>${m.events.map(x => `<tr><td><code>${x.identifier}</code></td><td>${x.name}</td><td><span class="badge ${x.level==='ERROR'?'b-danger':x.level==='WARN'?'b-warn':'b-blue'}">${x.level}</span></td></tr>`).join('') || '<tr><td colspan="3">无</td></tr>'}</tbody>
+      </table>
+
+      <h4 style="margin:0 0 8px;">服务 / 指令 (Services: ${m.services.length})</h4>
+      <table style="margin-bottom:18px;border:1px solid var(--border);">
+        <thead><tr><th>标识符</th><th>名称</th><th>入参约束</th></tr></thead>
+        <tbody>${m.services.map(x => `<tr><td><code>${x.identifier}</code></td><td>${x.name}</td><td style="font-size:12px;">${x.inputs.map(i => `<code>${i.identifier}</code>(${i.dataType}${i.min!=null?` ${i.min}..${i.max}`:''}${i.enumValues?` [${i.enumValues.join('/')}]`:''})`).join(', ') || '无入参'}</td></tr>`).join('') || '<tr><td colspan="3">无</td></tr>'}</tbody>
+      </table>
+
+      <h4 style="margin:0 0 8px;">原始 TSL JSON</h4>
+      <pre>${JSON.stringify(m, null, 2)}</pre>
+    `;
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('drawer').classList.add('open');
+  }
+
+  let activeDebugDevice = null;
+  function openDeviceDrawer(deviceId) {
+    const d = state.devices.find(x => x.device_id === deviceId);
+    if (!d) return;
+    activeDebugDevice = d;
+    const p = state.products.find(x => x.product_key === d.product_key);
+    const services = p?.thing_model?.services || [];
+    const subDevs = state.devices.filter(x => x.parent_device_id === d.device_id);
+
+    document.getElementById('drawerTitle').textContent = `${d.name} (${d.online_status ? '在线' : '离线'})`;
+    document.getElementById('drawerSub').textContent = `device_id: ${d.device_id} · MQTT username: ${d.product_key}&${d.device_key}`;
+
+    document.getElementById('drawerBody').innerHTML = `
+      <div class="sub-tabs">
+        <div class="sub-tab active" id="dTabShadow" onclick="switchDrawerTab('shadow')">设备影子 (Shadow)</div>
+        <div class="sub-tab" id="dTabDebug" onclick="switchDrawerTab('debug')">远程指令调试 (TSL 校验)</div>
+        ${p?.node_type === 'GATEWAY' ? `<div class="sub-tab" id="dTabSubs" onclick="switchDrawerTab('subs')">挂载子设备 (${subDevs.length})</div>` : ''}
+      </div>
+
+      <div id="dPanelShadow">
+        <div style="margin-bottom:10px;font-size:12.5px;color:var(--text-2);">
+          <strong>MQTT 连接凭证：</strong> <code>client_id=${d.device_id}</code> · <code>username=${d.product_key}&amp;${d.device_key}</code>
+        </div>
+        <h4 style="margin:0 0 8px;">最新上报影子 (shadow_reported)</h4>
+        <pre>${JSON.stringify(d.shadow_reported, null, 2)}</pre>
+      </div>
+
+      <div id="dPanelDebug" style="display:none;">
+        ${services.length === 0 ? '<p style="color:var(--muted);">该产品物模型未定义可调用服务。</p>' : `
+          <div class="form-row">
+            <label>选择物模型服务 (Service)</label>
+            <select id="dbgServiceSel" onchange="renderDebugParams()">
+              ${services.map(s => `<option value="${s.identifier}">${s.identifier} — ${s.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-row">
+            <label>请求参数 JSON (将自动按产品 TSL 校验范围与枚举)</label>
+            <textarea id="dbgParamsInput" rows="4"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="executeDebugInvoke()">🚀 下发指令并等待回执</button>
+          <div id="dbgOutput" style="margin-top:14px;"></div>
+        `}
+      </div>
+
+      ${p?.node_type === 'GATEWAY' ? `
+        <div id="dPanelSubs" style="display:none;">
+          <table style="border:1px solid var(--border);">
+            <thead><tr><th>子设备 ID</th><th>名称</th><th>状态</th></tr></thead>
+            <tbody>${subDevs.map(s => `<tr><td><code>${s.device_id}</code></td><td>${s.name}</td><td>${s.online_status?'<span class="badge b-green">在线</span>':'<span class="badge b-gray">离线</span>'}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      ` : ''}
+    `;
+    if (services.length > 0) renderDebugParams();
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('drawer').classList.add('open');
+  }
+
+  function switchDrawerTab(tab) {
+    ['Shadow', 'Debug', 'Subs'].forEach(k => {
+      const t = document.getElementById('dTab' + k);
+      const p = document.getElementById('dPanel' + k);
+      if (t && p) {
+        const active = k.toLowerCase() === tab;
+        t.classList.toggle('active', active);
+        p.style.display = active ? 'block' : 'none';
+      }
+    });
+  }
+
+  function renderDebugParams() {
+    const sid = document.getElementById('dbgServiceSel').value;
+    const defaults = {
+      get_info: {},
+      set_gps: { interval_ms: 10000 },
+      set_sources: { sources: ['rid', 'gps'] },
+      set_ip_mode: { mode: 'dhcp' },
+      reboot: {}
+    };
+    document.getElementById('dbgParamsInput').value = JSON.stringify(defaults[sid] ?? {}, null, 2);
+  }
+
+  function executeDebugInvoke() {
+    if (!hasPerm('device:invoke')) {
+      document.getElementById('dbgOutput').innerHTML = `<div class="badge b-danger" style="padding:8px 12px;">HTTP 403 (RBAC 拦截)：当前身份缺少 device:invoke 远程控制权限</div>`;
+      return;
+    }
+    const d = activeDebugDevice;
+    const p = state.products.find(x => x.product_key === d.product_key);
+    const sid = document.getElementById('dbgServiceSel').value;
+    const spec = p.thing_model.services.find(s => s.identifier === sid);
+    const out = document.getElementById('dbgOutput');
+
+    let params;
+    try {
+      params = JSON.parse(document.getElementById('dbgParamsInput').value || '{}');
+    } catch (e) {
+      out.innerHTML = `<div class="badge b-danger" style="padding:8px 12px;">JSON 格式错误: ${e.message}</div>`;
+      return;
+    }
+
+    // 模拟 ThingModelValidator 校验
+    for (const inp of spec.inputs) {
+      const v = params[inp.identifier];
+      if (v == null && inp.required) {
+        out.innerHTML = `<div class="badge b-danger" style="padding:8px 12px;">HTTP 400 (TSL 校验拦截)：缺少必填参数 ${inp.identifier}</div>`;
+        return;
+      }
+      if (v != null && inp.min != null && v < inp.min) {
+        out.innerHTML = `<div class="badge b-danger" style="padding:8px 12px;">HTTP 400 (TSL 校验拦截)：参数 ${inp.identifier} 不能小于 ${inp.min}</div>`;
+        return;
+      }
+      if (v != null && inp.max != null && v > inp.max) {
+        out.innerHTML = `<div class="badge b-danger" style="padding:8px 12px;">HTTP 400 (TSL 校验拦截)：参数 ${inp.identifier} 不能大于 ${inp.max}</div>`;
+        return;
+      }
+      if (v != null && inp.enumValues && !inp.enumValues.includes(v)) {
+        out.innerHTML = `<div class="badge b-danger" style="padding:8px 12px;">HTTP 400 (TSL 校验拦截)：参数 ${inp.identifier} 允许值为 [${inp.enumValues.join(', ')}]</div>`;
+        return;
+      }
+    }
+
+    const reqId = 'req-' + Math.random().toString(16).slice(2, 12);
+    const nowStr = new Date().toTimeString().slice(0, 8);
+    if (!d.online_status) {
+      state.serviceLogs.unshift({ ts: nowStr, tenant_id: d.tenant_id, project_id: d.project_id, req_id: reqId, device_id: d.device_id, service_id: sid, input: params, status: 'TIMEOUT', latency_ms: 5000 });
+      out.innerHTML = `<div class="badge b-warn" style="padding:8px 12px;">HTTP 504：设备离线，等待回执超时 (5000ms)，req_id=${reqId}</div>`;
+    } else {
+      const latency = 28 + Math.floor(Math.random() * 40);
+      const reply = { req_id: reqId, service: sid, ok: true, latency_ms: latency, via: d.parent_device_id || 'DIRECT', data: { ...params, applied: true } };
+      state.serviceLogs.unshift({ ts: nowStr, tenant_id: d.tenant_id, project_id: d.project_id, req_id: reqId, device_id: d.device_id, service_id: sid, input: params, status: 'SUCCESS', latency_ms: latency });
+      out.innerHTML = `<div style="margin-bottom:6px;"><span class="badge b-green">HTTP 200 · 边缘网关 8889 执行成功 (${latency}ms)</span></div><pre>${JSON.stringify(reply, null, 2)}</pre>`;
+    }
+    renderLogs();
+    toast('指令已下发并写入审计表 iot_service_logs');
+  }
+
+  // ==================== Modals & Actions ====================
+  function openModal(id) {
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById(id).classList.add('open');
+  }
+
+  function openDeviceModal() {
+    const prods = scoped(state.products, false);
+    const projs = state.projects.filter(p => p.tenant_id === state.currentTenant);
+    const gws = scoped(state.devices, false).filter(d => {
+      const p = state.products.find(x => x.product_key === d.product_key);
+      return p?.node_type === 'GATEWAY';
+    });
+    document.getElementById('newDevProduct').innerHTML = prods.map(p => `<option value="${p.product_key}">${p.name} (${p.node_type})</option>`).join('');
+    document.getElementById('newDevProject').innerHTML = projs.map(p => `<option value="${p.project_id}">${p.name}</option>`).join('');
+    document.getElementById('newDevParent').innerHTML = `<option value="">无（直连设备或网关自身）</option>` + gws.map(g => `<option value="${g.device_id}">${g.name} (${g.device_id})</option>`).join('');
+    openModal('modalDevice');
+  }
+
+  function closeAllOverlays() {
+    document.getElementById('overlay').classList.remove('open');
+    document.getElementById('drawer').classList.remove('open');
+    document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  }
+
+  function submitProject() {
+    const id = document.getElementById('newProjId').value.trim();
+    const name = document.getElementById('newProjName').value.trim();
+    if (!id || !name) return toast('请填写项目 ID 和名称');
+    state.projects.unshift({ project_id: id, tenant_id: state.currentTenant, name, description: document.getElementById('newProjDesc').value.trim(), created_at: '刚刚' });
+    refreshProjectSelect();
+    renderAll();
+    closeAllOverlays();
+    toast('项目空间已创建: ' + id);
+  }
+
+  function submitProduct() {
+    const key = document.getElementById('newProdKey').value.trim();
+    const name = document.getElementById('newProdName').value.trim();
+    if (!key || !name) return toast('请填写 Product Key 和名称');
+    if (state.products.some(p => p.product_key === key)) return toast('Product Key 已存在');
+    state.products.unshift({
+      product_key: key, tenant_id: state.currentTenant, name,
+      node_type: document.getElementById('newProdNodeType').value,
+      description: document.getElementById('newProdDesc').value.trim(),
+      thing_model: { version: '1.0', properties: [], events: [], services: [] }
+    });
+    document.getElementById('newProdKey').value = '';
+    document.getElementById('newProdName').value = '';
+    document.getElementById('newProdDesc').value = '';
+    renderAll();
+    closeAllOverlays();
+    toast('产品已创建，已自动打开物模型设计器');
+    openTslEditor(key);
+  }
+
+  // ==================== Full-Page TSL Designer ====================
+  let editingProductKey = null;
+
+  function openTslEditor(productKey) {
+    const p = state.products.find(x => x.product_key === productKey);
+    if (!p) return;
+    editingProductKey = productKey;
+    nav('tsl-editor', `物模型设计器 — ${p.name}`);
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.toggle('active', m.dataset.view === 'products'));
+    renderTslEditor();
+    switchTslTab('props');
+  }
+
+  function renderTslEditor() {
+    const p = state.products.find(x => x.product_key === editingProductKey);
+    if (!p) return;
+    const m = p.thing_model;
+    const badgeCls = p.node_type === 'GATEWAY' ? 'b-teal' : p.node_type === 'SUB_DEVICE' ? 'b-purple' : 'b-blue';
+    document.getElementById('tslProdName').textContent = p.name;
+    document.getElementById('tslProdMeta').innerHTML = `<code>${p.product_key}</code> <span class="badge ${badgeCls}">${p.node_type}</span>`;
+
+    document.getElementById('tslCountProps').textContent = m.properties.length;
+    document.getElementById('tslCountEvents').textContent = m.events.length;
+    document.getElementById('tslCountServices').textContent = m.services.length;
+
+    document.getElementById('tslPropsBody').innerHTML = m.properties.map((x, i) => `
+      <tr>
+        <td><code>${x.identifier}</code></td>
+        <td><strong>${x.name}</strong></td>
+        <td><span class="badge b-blue">${x.dataType}</span></td>
+        <td>${x.accessMode || 'r'}</td>
+        <td style="font-size:12px;color:var(--text-2);">
+          ${x.min != null || x.max != null ? `范围 ${x.min ?? '-∞'}..${x.max ?? '+∞'} ${x.unit || ''}` : ''}
+          ${x.enumValues ? `枚举 [${x.enumValues.join(', ')}]` : ''}
+          ${x.min == null && x.max == null && !x.enumValues ? (x.unit || '-') : ''}
+        </td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteTslItem('properties', ${i})">删除</button></td>
+      </tr>
+    `).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">暂无属性定义，点击右上角「+ 添加属性」开始建模</td></tr>`;
+
+    document.getElementById('tslEventsBody').innerHTML = m.events.map((x, i) => `
+      <tr>
+        <td><code>${x.identifier}</code></td>
+        <td><strong>${x.name}</strong></td>
+        <td><span class="badge ${x.level==='ERROR'?'b-danger':x.level==='WARN'?'b-warn':'b-blue'}">${x.level}</span></td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteTslItem('events', ${i})">删除</button></td>
+      </tr>
+    `).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">暂无事件定义，点击右上角「+ 添加事件」</td></tr>`;
+
+    document.getElementById('tslServicesBody').innerHTML = m.services.map((x, i) => `
+      <tr>
+        <td><code>${x.identifier}</code></td>
+        <td><strong>${x.name}</strong></td>
+        <td style="font-size:12px;">
+          ${(x.inputs || []).map(inp => `<code>${inp.identifier}</code>:${inp.dataType}${inp.required?'*':''}${inp.min!=null?`[${inp.min}..${inp.max}]`:''}${inp.enumValues?`{${inp.enumValues.join('/')}}`:''}`).join(' , ') || '<span style="color:var(--muted);">无入参</span>'}
+        </td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteTslItem('services', ${i})">删除</button></td>
+      </tr>
+    `).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">暂无服务定义，点击右上角「+ 添加服务」</td></tr>`;
+
+    document.getElementById('tslJsonEditor').value = JSON.stringify(m, null, 2);
+  }
+
+  function switchTslTab(tab) {
+    ['Props', 'Events', 'Services', 'Json'].forEach(k => {
+      const active = k.toLowerCase() === tab;
+      document.getElementById('tslTab' + k).classList.toggle('active', active);
+      document.getElementById('tslPanel' + k).style.display = active ? 'block' : 'none';
+    });
+  }
+
+  function deleteTslItem(section, idx) {
+    const p = state.products.find(x => x.product_key === editingProductKey);
+    if (!p) return;
+    p.thing_model[section].splice(idx, 1);
+    renderTslEditor();
+    renderAll();
+    toast('已删除物模型项');
+  }
+
+  function openAddPropModal() {
+    document.getElementById('tslPropId').value = '';
+    document.getElementById('tslPropName').value = '';
+    document.getElementById('tslPropMin').value = '';
+    document.getElementById('tslPropMax').value = '';
+    document.getElementById('tslPropUnit').value = '';
+    document.getElementById('tslPropEnum').value = '';
+    togglePropExtra();
+    openModal('modalTslProp');
+  }
+
+  function togglePropExtra() {
+    const t = document.getElementById('tslPropType').value;
+    document.getElementById('tslPropRangeBox').style.display = (t === 'int' || t === 'double') ? 'grid' : 'none';
+    document.getElementById('tslPropEnumBox').style.display = (t === 'enum') ? 'block' : 'none';
+  }
+
+  function submitTslProp() {
+    const p = state.products.find(x => x.product_key === editingProductKey);
+    const id = document.getElementById('tslPropId').value.trim();
+    const name = document.getElementById('tslPropName').value.trim();
+    const dataType = document.getElementById('tslPropType').value;
+    if (!id || !name) return toast('请填写属性标识符和名称');
+    const prop = { identifier: id, name, dataType, accessMode: document.getElementById('tslPropAccess').value };
+    if (dataType === 'int' || dataType === 'double') {
+      const minV = document.getElementById('tslPropMin').value;
+      const maxV = document.getElementById('tslPropMax').value;
+      const unitV = document.getElementById('tslPropUnit').value.trim();
+      if (minV !== '') prop.min = Number(minV);
+      if (maxV !== '') prop.max = Number(maxV);
+      if (unitV) prop.unit = unitV;
+    } else if (dataType === 'enum') {
+      const enums = document.getElementById('tslPropEnum').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (enums.length) prop.enumValues = enums;
+    }
+    p.thing_model.properties.push(prop);
+    renderTslEditor();
+    renderAll();
+    closeAllOverlays();
+    toast('已添加属性: ' + id);
+  }
+
+  function submitTslEvent() {
+    const p = state.products.find(x => x.product_key === editingProductKey);
+    const id = document.getElementById('tslEventId').value.trim();
+    const name = document.getElementById('tslEventName').value.trim();
+    if (!id || !name) return toast('请填写事件标识符和名称');
+    p.thing_model.events.push({ identifier: id, name, level: document.getElementById('tslEventLevel').value });
+    document.getElementById('tslEventId').value = '';
+    document.getElementById('tslEventName').value = '';
+    renderTslEditor();
+    renderAll();
+    closeAllOverlays();
+    toast('已添加事件: ' + id);
+  }
+
+  function openAddServiceModal() {
+    document.getElementById('tslSvcId').value = '';
+    document.getElementById('tslSvcName').value = '';
+    document.getElementById('tslSvcParamsContainer').innerHTML = '';
+    addServiceParamRow();
+    openModal('modalTslService');
+  }
+
+  function addServiceParamRow() {
+    const row = document.createElement('div');
+    row.className = 'svc-param-row';
+    row.style.cssText = 'display:grid;grid-template-columns:1.2fr 0.9fr 0.7fr 1.2fr auto;gap:6px;align-items:center;margin-bottom:8px;padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;';
+    row.innerHTML = `
+      <input type="text" class="sp-id" placeholder="参数名 (如 interval_ms)" />
+      <select class="sp-type">
+        <option value="int">int</option>
+        <option value="double">double</option>
+        <option value="string">string</option>
+        <option value="bool">bool</option>
+        <option value="enum">enum</option>
+        <option value="array">array</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:4px;font-size:12px;margin:0;"><input type="checkbox" class="sp-req" checked />必填</label>
+      <input type="text" class="sp-constraint" placeholder="范围 100..600 或枚举 a,b" />
+      <button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>
+    `;
+    document.getElementById('tslSvcParamsContainer').appendChild(row);
+  }
+
+  function submitTslService() {
+    const p = state.products.find(x => x.product_key === editingProductKey);
+    const id = document.getElementById('tslSvcId').value.trim();
+    const name = document.getElementById('tslSvcName').value.trim();
+    if (!id || !name) return toast('请填写服务标识符和名称');
+
+    const inputs = [];
+    document.querySelectorAll('#tslSvcParamsContainer .svc-param-row').forEach(row => {
+      const pid = row.querySelector('.sp-id').value.trim();
+      if (!pid) return;
+      const dtype = row.querySelector('.sp-type').value;
+      const req = row.querySelector('.sp-req').checked;
+      const cstr = row.querySelector('.sp-constraint').value.trim();
+      const param = { identifier: pid, dataType: dtype, required: req };
+      if ((dtype === 'int' || dtype === 'double') && cstr.includes('..')) {
+        const [mn, mx] = cstr.split('..');
+        if (mn !== '') param.min = Number(mn);
+        if (mx !== '') param.max = Number(mx);
+      } else if (dtype === 'enum' && cstr) {
+        param.enumValues = cstr.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      inputs.push(param);
+    });
+
+    p.thing_model.services.push({ identifier: id, name, inputs });
+    renderTslEditor();
+    renderAll();
+    closeAllOverlays();
+    toast('已添加服务: ' + id + '（可在设备远程调试中立即使用）');
+  }
+
+  function applyTslJson() {
+    const p = state.products.find(x => x.product_key === editingProductKey);
+    try {
+      const parsed = JSON.parse(document.getElementById('tslJsonEditor').value);
+      p.thing_model = {
+        version: parsed.version || '1.0',
+        properties: Array.isArray(parsed.properties) ? parsed.properties : [],
+        events: Array.isArray(parsed.events) ? parsed.events : [],
+        services: Array.isArray(parsed.services) ? parsed.services : []
+      };
+      renderTslEditor();
+      renderAll();
+      toast('TSL JSON 已成功同步至可视化设计器');
+    } catch (e) {
+      toast('JSON 格式错误: ' + e.message);
+    }
+  }
+
+  function saveTslPublish() {
+    toast(`已保存并发布产品 ${editingProductKey} 的物模型`);
+  }
+
+  function submitDevice() {
+    const pk = document.getElementById('newDevProduct').value;
+    const dk = document.getElementById('newDevKey').value.trim();
+    const name = document.getElementById('newDevName').value.trim() || dk;
+    if (!dk) return toast('请填写 device_key');
+    state.devices.unshift({
+      device_id: `${pk}:${dk}`, tenant_id: state.currentTenant,
+      project_id: document.getElementById('newDevProject').value,
+      product_key: pk, device_key: dk,
+      parent_device_id: document.getElementById('newDevParent').value || null,
+      name, device_secret: document.getElementById('newDevSecret').value.trim(),
+      online_status: false, last_seen_at: '从未上线', shadow_reported: {}
+    });
+    renderAll();
+    closeAllOverlays();
+    toast(`设备已注册！MQTT username: ${pk}&${dk}`);
+  }
+
+  // ==================== Batch Import Devices ====================
+  let lastBatchCreated = [];
+
+  function openBatchImportModal() {
+    const prods = scoped(state.products, false);
+    const projs = state.projects.filter(p => p.tenant_id === state.currentTenant);
+    const gws = scoped(state.devices, false).filter(d => {
+      const p = state.products.find(x => x.product_key === d.product_key);
+      return p?.node_type === 'GATEWAY';
+    });
+    document.getElementById('batchDevProduct').innerHTML = prods.map(p => `<option value="${p.product_key}">${p.name} (${p.node_type})</option>`).join('');
+    document.getElementById('batchDevProject').innerHTML = projs.map(p => `<option value="${p.project_id}">${p.name}</option>`).join('');
+    document.getElementById('batchDevParent').innerHTML = `<option value="">无（直连设备或网关自身）</option>` + gws.map(g => `<option value="${g.device_id}">${g.name} (${g.device_id})</option>`).join('');
+    document.getElementById('batchCsvText').value = '';
+    document.getElementById('batchCsvFile').value = '';
+    document.getElementById('batchPreviewBar').textContent = '等待输入设备清单...';
+    document.getElementById('batchResultBox').style.display = 'none';
+    document.getElementById('btnExportCreds').style.display = 'none';
+    lastBatchCreated = [];
+    openModal('modalBatchImport');
+  }
+
+  function downloadImportTemplate() {
+    const csv = 'device_key,name,device_secret\n866123456789101,东区侦测站-3号,\n866123456789102,东区侦测站-4号,custom_sec_02\n866123456789103,东区侦测站-5号,\n';
+    triggerCsvDownload('devices_import_template.csv', csv);
+    toast('已下载 CSV 导入模板');
+  }
+
+  function handleCsvFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('batchCsvText').value = e.target.result;
+      previewBatchCsv();
+      toast(`已加载文件: ${file.name}`);
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function parseBatchLines(text) {
+    return text.split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(l => l && !l.toLowerCase().startsWith('device_key,'))
+      .map((line, idx) => {
+        const cols = line.split(',').map(c => c.trim());
+        return { row: idx + 1, device_key: cols[0] || '', name: cols[1] || cols[0] || '', device_secret: cols[2] || '' };
+      });
+  }
+
+  function previewBatchCsv() {
+    const rows = parseBatchLines(document.getElementById('batchCsvText').value);
+    document.getElementById('batchPreviewBar').innerHTML = rows.length
+      ? `已解析 <strong style="color:var(--primary);">${rows.length}</strong> 条待导入设备（未填密钥将自动生成 16 位随机密钥）`
+      : '等待输入设备清单...';
+  }
+
+  function submitBatchImport() {
+    const pk = document.getElementById('batchDevProduct').value;
+    const projId = document.getElementById('batchDevProject').value;
+    const parentId = document.getElementById('batchDevParent').value || null;
+    const rows = parseBatchLines(document.getElementById('batchCsvText').value);
+    if (!rows.length) return toast('请先上传 CSV 或粘贴设备清单');
+
+    const created = [];
+    const failed = [];
+    for (const r of rows) {
+      if (!r.device_key) {
+        failed.push(`第 ${r.row} 行：device_key 为空`);
+        continue;
+      }
+      const devId = `${pk}:${r.device_key}`;
+      if (state.devices.some(d => d.device_id === devId)) {
+        failed.push(`第 ${r.row} 行 (${r.device_key})：设备已存在，已跳过`);
+        continue;
+      }
+      const secret = r.device_secret || ('sec_' + Math.random().toString(16).slice(2, 14) + Math.random().toString(16).slice(2, 6));
+      const newDev = {
+        device_id: devId, tenant_id: state.currentTenant, project_id: projId,
+        product_key: pk, device_key: r.device_key, parent_device_id: parentId,
+        name: r.name || r.device_key, device_secret: secret,
+        online_status: false, last_seen_at: '从未上线', shadow_reported: {}
+      };
+      state.devices.unshift(newDev);
+      created.push(newDev);
+    }
+
+    lastBatchCreated = created;
+    const resBox = document.getElementById('batchResultBox');
+    resBox.style.display = 'block';
+    resBox.innerHTML = `
+      <div><strong>导入完成：</strong>
+        <span class="badge b-green">成功 ${created.length} 台</span>
+        ${failed.length ? `<span class="badge b-warn" style="margin-left:6px;">跳过/失败 ${failed.length} 台</span>` : ''}
+      </div>
+      ${failed.length ? `<div style="margin-top:6px;color:var(--warn);font-size:12px;">${failed.slice(0, 5).join('<br/>')}</div>` : ''}
+    `;
+    document.getElementById('btnExportCreds').style.display = created.length ? 'inline-flex' : 'none';
+    renderAll();
+    toast(`批量导入完成：成功 ${created.length} 台，失败 ${failed.length} 台`);
+  }
+
+  function exportLastBatchCreds() {
+    if (!lastBatchCreated.length) return;
+    const header = 'device_id,mqtt_client_id,mqtt_username,device_secret,name\n';
+    const body = lastBatchCreated.map(d => `${d.device_id},${d.device_id},${d.product_key}&${d.device_key},${d.device_secret},${d.name}`).join('\n');
+    triggerCsvDownload('iot_device_credentials.csv', header + body + '\n');
+    toast('已导出 MQTT 烧录凭证三元组 CSV');
+  }
+
+  function triggerCsvDownload(filename, content) {
+    const blob = new Blob(['\ufeff' + content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ==================== RBAC (Users & Roles) ====================
+  let editingRoleKey = null;
+
+  function renderRbac() {
+    const users = state.users.filter(u => u.tenant_id === state.currentTenant);
+    document.getElementById('rbacUsersBody').innerHTML = users.map(u => {
+      const role = state.roles.find(r => r.role_key === u.role_key);
+      const proj = state.projects.find(p => p.project_id === u.project_scope);
+      const scopeLabel = u.project_scope === '*' ? '<span class="badge b-blue">全部项目空间</span>' : `<code>${proj ? proj.name : u.project_scope}</code>`;
+      return `
+        <tr>
+          <td><strong>${u.name}</strong><div style="font-size:11.5px;color:var(--muted);">${u.account}</div></td>
+          <td><span class="badge ${u.role_key==='tenant_admin'?'b-purple':u.role_key==='ops_engineer'?'b-teal':'b-gray'}">${role ? role.name : u.role_key}</span></td>
+          <td>${scopeLabel}</td>
+          <td>
+            <label class="switch">
+              <input type="checkbox" ${u.enabled ? 'checked' : ''} onchange="toggleUserStatus('${u.user_id}')">
+              <span class="slider"></span>
+            </label>
+          </td>
+          <td><button class="btn btn-sm btn-danger" onclick="deleteUser('${u.user_id}')">移除</button></td>
+        </tr>`;
+    }).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">当前租户下暂无成员</td></tr>`;
+
+    document.getElementById('rbacRolesBody').innerHTML = state.roles.map(r => `
+      <tr>
+        <td><strong>${r.name}</strong><div style="font-size:11.5px;color:var(--muted);"><code>${r.role_key}</code></div></td>
+        <td style="color:var(--text-2);max-width:220px;">${r.desc || '-'}</td>
+        <td style="max-width:360px;">
+          ${r.perms.map(code => {
+            const meta = state.permissionsCatalog.find(p => p.code === code);
+            return `<span class="badge b-blue" style="margin:2px;">${meta ? meta.label : code}</span>`;
+          }).join('') || '<span style="color:var(--muted);">无权限</span>'}
+        </td>
+        <td>
+          <button class="btn btn-sm" onclick="openRoleModal('${r.role_key}')">配置权限</button>
+          ${!r.builtin ? `<button class="btn btn-sm btn-danger" onclick="deleteRole('${r.role_key}')">删除</button>` : ''}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function switchRbacTab(tab) {
+    document.getElementById('rbacTabUsers').classList.toggle('active', tab === 'users');
+    document.getElementById('rbacTabRoles').classList.toggle('active', tab === 'roles');
+    document.getElementById('rbacUsersWrap').style.display = tab === 'users' ? 'block' : 'none';
+    document.getElementById('rbacRolesWrap').style.display = tab === 'roles' ? 'block' : 'none';
+    document.getElementById('btnAddUser').style.display = tab === 'users' ? 'inline-flex' : 'none';
+    document.getElementById('btnAddRole').style.display = tab === 'roles' ? 'inline-flex' : 'none';
+  }
+
+  function openUserModal() {
+    if (!hasPerm('rbac:manage')) return toast('当前身份无权管理成员 (需 rbac:manage)');
+    const projs = state.projects.filter(p => p.tenant_id === state.currentTenant);
+    document.getElementById('newUserName').value = '';
+    document.getElementById('newUserAccount').value = '';
+    document.getElementById('newUserRole').innerHTML = state.roles.map(r => `<option value="${r.role_key}">${r.name} (${r.role_key})</option>`).join('');
+    document.getElementById('newUserScope').innerHTML = `<option value="*">全部项目空间</option>` + projs.map(p => `<option value="${p.project_id}">${p.name} (${p.project_id})</option>`).join('');
+    openModal('modalUser');
+  }
+
+  function submitUser() {
+    const name = document.getElementById('newUserName').value.trim();
+    const account = document.getElementById('newUserAccount').value.trim();
+    if (!name || !account) return toast('请填写成员姓名与登录账号');
+    state.users.unshift({
+      user_id: 'u_' + Math.random().toString(16).slice(2, 7),
+      tenant_id: state.currentTenant,
+      name, account,
+      role_key: document.getElementById('newUserRole').value,
+      project_scope: document.getElementById('newUserScope').value,
+      enabled: true
+    });
+    renderRbac();
+    closeAllOverlays();
+    toast('已添加成员: ' + name);
+  }
+
+  function toggleUserStatus(userId) {
+    if (!hasPerm('rbac:manage')) { renderRbac(); return toast('当前身份无权修改成员状态'); }
+    const u = state.users.find(x => x.user_id === userId);
+    if (u) { u.enabled = !u.enabled; toast(`成员 ${u.name} 已${u.enabled ? '启用' : '禁用'}`); }
+  }
+
+  function deleteUser(userId) {
+    if (!hasPerm('rbac:manage')) return toast('当前身份无权移除成员');
+    state.users = state.users.filter(x => x.user_id !== userId);
+    renderRbac();
+    toast('已移除成员');
+  }
+
+  function openRoleModal(roleKey = null) {
+    if (!hasPerm('rbac:manage')) return toast('当前身份无权配置角色权限 (需 rbac:manage)');
+    editingRoleKey = roleKey;
+    const role = roleKey ? state.roles.find(r => r.role_key === roleKey) : null;
+    document.getElementById('modalRoleTitle').textContent = role ? `配置角色权限 — ${role.name}` : '新建角色';
+    const keyInput = document.getElementById('roleKeyInput');
+    keyInput.value = role ? role.role_key : '';
+    keyInput.disabled = !!role;
+    document.getElementById('roleNameInput').value = role ? role.name : '';
+    document.getElementById('roleDescInput').value = role ? (role.desc || '') : '';
+
+    const selected = new Set(role ? role.perms : ['log:read']);
+    document.getElementById('rolePermsGrid').innerHTML = state.permissionsCatalog.map(p => `
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin:0;cursor:pointer;">
+        <input type="checkbox" class="role-perm-cb" value="${p.code}" ${selected.has(p.code) ? 'checked' : ''} style="width:auto;" />
+        <span>${p.label} <code style="font-size:11px;">${p.code}</code></span>
+      </label>
+    `).join('');
+    openModal('modalRole');
+  }
+
+  function submitRole() {
+    const key = document.getElementById('roleKeyInput').value.trim();
+    const name = document.getElementById('roleNameInput').value.trim();
+    const desc = document.getElementById('roleDescInput').value.trim();
+    if (!key || !name) return toast('请填写角色标识和名称');
+    const perms = Array.from(document.querySelectorAll('.role-perm-cb:checked')).map(cb => cb.value);
+
+    if (editingRoleKey) {
+      const role = state.roles.find(r => r.role_key === editingRoleKey);
+      if (role) { role.name = name; role.desc = desc; role.perms = perms; }
+      toast('已更新角色权限: ' + name);
+    } else {
+      if (state.roles.some(r => r.role_key === key)) return toast('角色标识已存在');
+      state.roles.push({ role_key: key, name, desc, perms, builtin: false });
+      toast('已新建角色: ' + name);
+    }
+    refreshActorSelect();
+    renderRbac();
+    closeAllOverlays();
+  }
+
+  function deleteRole(roleKey) {
+    if (!hasPerm('rbac:manage')) return toast('当前身份无权删除角色');
+    state.roles = state.roles.filter(r => r.role_key !== roleKey);
+    refreshActorSelect();
+    renderRbac();
+    toast('已删除角色: ' + roleKey);
+  }
+
+  function toggleRuleTargetInput() {
+    const t = document.getElementById('newRuleTargetType').value;
+    document.getElementById('ruleTargetLabel').textContent = t === 'WEBHOOK' ? 'Webhook URL' : 'Redis Stream Key';
+    document.getElementById('newRuleTargetVal').placeholder = t === 'WEBHOOK' ? 'http://biz-app:9000/iot/callback' : 'iot:stream:tenant_demo:custom';
+  }
+
+  function submitRule() {
+    const name = document.getElementById('newRuleName').value.trim();
+    const targetVal = document.getElementById('newRuleTargetVal').value.trim();
+    if (!name || !targetVal) return toast('请填写规则名称与目标地址');
+    const targetType = document.getElementById('newRuleTargetType').value;
+    const ruleId = 'rule_' + Math.random().toString(16).slice(2, 8);
+    state.rules.unshift({
+      rule_id: ruleId, tenant_id: state.currentTenant, project_id: state.currentProject || null,
+      name, product_key: document.getElementById('newRuleProd').value.trim() || '*',
+      message_type: document.getElementById('newRuleMsgType').value,
+      event_id: document.getElementById('newRuleEventId').value.trim() || '*',
+      target_type: targetType,
+      target_config: targetType === 'WEBHOOK' ? { url: targetVal } : { stream_key: targetVal },
+      enabled: true
+    });
+    renderAll();
+    closeAllOverlays();
+    toast('转发规则已保存: ' + ruleId);
+  }
+
+  function toggleRule(ruleId) {
+    const r = state.rules.find(x => x.rule_id === ruleId);
+    if (r) {
+      r.enabled = !r.enabled;
+      renderDashboard();
+      toast(`规则 ${ruleId} 已${r.enabled ? '启用' : '停用'}`);
+    }
+  }
+
+  function deleteRule(ruleId) {
+    state.rules = state.rules.filter(x => x.rule_id !== ruleId);
+    renderAll();
+    toast('已删除规则: ' + ruleId);
+  }
+
+  // Init
+  initScopes();
+  renderAll();
+</script>
+</body>
+</html>
