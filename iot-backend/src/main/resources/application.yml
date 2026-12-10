@@ -33,3 +33,5 @@ iot:
     password: ${IOT_MQTT_PASSWORD:12345678}
     share-group: ${IOT_MQTT_SHARE_GROUP:iot-backend}
     command-timeout-ms: ${IOT_MQTT_COMMAND_TIMEOUT_MS:5000}
+    offline-timeout-seconds: ${IOT_DEVICE_OFFLINE_TIMEOUT_SECONDS:180}
+    offline-check-interval-ms: ${IOT_DEVICE_OFFLINE_CHECK_INTERVAL_MS:30000}

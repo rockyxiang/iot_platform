@@ -15,6 +15,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 边缘网关北向 MQTT 5.0 代理客户端
@@ -24,9 +28,17 @@ public class CloudMqttProxy {
 
     private static final Logger log = LoggerFactory.getLogger(CloudMqttProxy.class);
 
+    private static final long GATEWAY_HEARTBEAT_INTERVAL_SECONDS = 60L;
+
     private final EdgeConfig config;
     private final ObjectMapper objectMapper;
     private final Map<String, SouthboundDriver> drivers = new ConcurrentHashMap<>();
+    private final AtomicBoolean heartbeatStarted = new AtomicBoolean(false);
+    private final ScheduledExecutorService heartbeatScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "edge-gateway-heartbeat");
+        t.setDaemon(true);
+        return t;
+    });
     private Mqtt5AsyncClient client;
 
     public CloudMqttProxy(EdgeConfig config, ObjectMapper objectMapper) {
@@ -51,6 +63,7 @@ public class CloudMqttProxy {
                     log.info("Edge gateway connected to cloud VerneMQ as {}", gw.deviceId());
                     publishRaw(gwStatusTopic, 1, true, Map.of("online", true, "role", "edge_gateway"));
                     subscribeSubDeviceServices();
+                    startGatewayHeartbeat(gwStatusTopic);
                 })
                 .addDisconnectedListener(ctx ->
                         log.warn("Edge gateway disconnected from VerneMQ: {}", ctx.getCause().getMessage()))
@@ -78,6 +91,21 @@ public class CloudMqttProxy {
                 .keepAlive(60)
                 .send()
                 .join();
+    }
+
+    private void startGatewayHeartbeat(String gwStatusTopic) {
+        if (!heartbeatStarted.compareAndSet(false, true)) {
+            return;
+        }
+        heartbeatScheduler.scheduleAtFixedRate(() -> {
+            if (client != null && client.getState().isConnected()) {
+                publishRaw(gwStatusTopic, 1, false, Map.of(
+                        "online", true,
+                        "role", "edge_gateway",
+                        "reason", "gateway_heartbeat"
+                ));
+            }
+        }, GATEWAY_HEARTBEAT_INTERVAL_SECONDS, GATEWAY_HEARTBEAT_INTERVAL_SECONDS, TimeUnit.SECONDS);
     }
 
     private void subscribeSubDeviceServices() {

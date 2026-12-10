@@ -13,6 +13,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
@@ -139,23 +141,66 @@ public class ThingEngineService {
         }
     }
 
-    public void handleOffline(String productKey, String deviceKey, String reason) {
-        ThingMessage.DeviceContext ctx = loadDeviceContext(productKey, deviceKey);
+    public void handleOnline(String productKey, String deviceKey, String reason) {
+        ThingMessage.DeviceContext ctx = loadDeviceContext(productKey, deviceKey, true);
         if (ctx == null) {
             return;
         }
-        dispatchMessage(ctx, new ThingMessage.StatusChange(Instant.now(), false, reason));
+        dispatchMessage(ctx, new ThingMessage.StatusChange(Instant.now(), true, reason));
+    }
+
+    public void handleOffline(String productKey, String deviceKey, String reason) {
+        ThingMessage.DeviceContext ctx = loadDeviceContext(productKey, deviceKey, false);
+        if (ctx == null) {
+            return;
+        }
+        handleOfflineContext(ctx, reason);
+    }
+
+    @Scheduled(fixedDelayString = "${iot.mqtt.offline-check-interval-ms:30000}")
+    public int sweepStaleOnlineDevices() {
+        long timeoutSec = mqttProperties.getOfflineTimeoutSeconds();
+        if (timeoutSec <= 0) {
+            return 0;
+        }
+        Timestamp cutoff = Timestamp.from(Instant.now().minusSeconds(timeoutSec));
+        List<ThingMessage.DeviceContext> staleDevices = jdbcTemplate.query("""
+                SELECT d.tenant_id, d.project_id, d.product_key, d.device_key, p.node_type, d.parent_device_id
+                FROM iot_devices d
+                JOIN iot_products p ON d.product_key = p.product_key
+                WHERE d.online_status = TRUE
+                  AND (d.last_seen_at IS NULL OR d.last_seen_at < ?)
+                """,
+                deviceContextRowMapper(),
+                cutoff
+        );
+        int offlined = 0;
+        for (ThingMessage.DeviceContext ctx : staleDevices) {
+            if (handleOfflineContext(ctx, "heartbeat_timeout")) {
+                offlined++;
+            }
+        }
+        if (offlined > 0) {
+            log.warn("Marked {} stale device(s) offline (no heartbeat/report for > {}s)", offlined, timeoutSec);
+        }
+        return offlined;
+    }
+
+    private boolean handleOfflineContext(ThingMessage.DeviceContext ctx, String reason) {
+        boolean transitioned = dispatchMessage(ctx, new ThingMessage.StatusChange(Instant.now(), false, reason));
 
         // 若离线的是边缘网关，级联标记其名下所有子设备离线
         if ("GATEWAY".equalsIgnoreCase(ctx.nodeType())) {
-            List<ThingMessage.DeviceContext> subs = loadSubDevices(ctx.deviceId());
+            List<ThingMessage.DeviceContext> subs = loadSubDevices(ctx.deviceId(), false);
             for (ThingMessage.DeviceContext sub : subs) {
                 dispatchMessage(sub, new ThingMessage.StatusChange(Instant.now(), false, "gateway_offline:" + ctx.deviceKey()));
             }
         }
+        return transitioned;
     }
 
-    private void dispatchMessage(ThingMessage.DeviceContext ctx, ThingMessage msg) {
+    private boolean dispatchMessage(ThingMessage.DeviceContext ctx, ThingMessage msg) {
+        boolean shouldBroadcast = true;
         if (msg instanceof ThingMessage.PropertyPost prop) {
             handlePropertyPost(ctx, prop);
         } else if (msg instanceof ThingMessage.EventPost event) {
@@ -163,9 +208,12 @@ public class ThingEngineService {
         } else if (msg instanceof ThingMessage.ServiceReply reply) {
             handleServiceReply(reply);
         } else if (msg instanceof ThingMessage.StatusChange status) {
-            handleStatusChange(ctx, status);
+            shouldBroadcast = handleStatusChange(ctx, status);
         }
-        eventPublisher.publishEvent(new ThingEventBroadcast(ctx, msg));
+        if (shouldBroadcast) {
+            eventPublisher.publishEvent(new ThingEventBroadcast(ctx, msg));
+        }
+        return shouldBroadcast;
     }
 
     private void handlePropertyPost(ThingMessage.DeviceContext ctx, ThingMessage.PropertyPost prop) {
@@ -181,6 +229,7 @@ public class ThingEngineService {
                 WHERE device_id = ?
                 RETURNING shadow_reported::text
                 """, (rs, rowNum) -> rs.getString(1), patchJson, ts, ctx.deviceId());
+        touchParentGateway(ctx.parentDeviceId(), ts);
         String fullShadowJson = mergedShadows.isEmpty() ? patchJson : mergedShadows.get(0);
 
         for (Map.Entry<String, Object> entry : prop.properties().entrySet()) {
@@ -215,6 +264,7 @@ public class ThingEngineService {
                 "UPDATE iot_devices SET online_status = TRUE, last_seen_at = ?, updated_at = NOW() WHERE device_id = ?",
                 ts, ctx.deviceId()
         );
+        touchParentGateway(ctx.parentDeviceId(), ts);
         jdbcTemplate.update("""
                 INSERT INTO iot_event_logs (
                     ts, tenant_id, project_id, product_key, device_key, event_id, event_level, payload, raw_payload
@@ -235,46 +285,58 @@ public class ThingEngineService {
         }
     }
 
-    private void handleStatusChange(ThingMessage.DeviceContext ctx, ThingMessage.StatusChange status) {
+    private boolean handleStatusChange(ThingMessage.DeviceContext ctx, ThingMessage.StatusChange status) {
         Timestamp ts = Timestamp.from(status.timestamp());
         if (status.online()) {
             jdbcTemplate.update(
                     "UPDATE iot_devices SET online_status = TRUE, last_seen_at = ?, updated_at = NOW() WHERE device_id = ?",
                     ts, ctx.deviceId()
             );
-        } else {
-            int changed = jdbcTemplate.update(
-                    "UPDATE iot_devices SET online_status = FALSE, updated_at = NOW() WHERE device_id = ? AND online_status = TRUE",
-                    ctx.deviceId()
-            );
-            if (changed > 0) {
-                jdbcTemplate.update("""
-                        INSERT INTO iot_event_logs (
-                            ts, tenant_id, project_id, product_key, device_key, event_id, event_level, payload
-                        ) VALUES (?, ?, ?, ?, ?, 'device_offline', 'WARN', ?::jsonb)
-                        """,
-                        ts, ctx.tenantId(), ctx.projectId(), ctx.productKey(), ctx.deviceKey(),
-                        toJsonSafe(Map.of("reason", status.reason()))
-                );
-            }
+            touchParentGateway(ctx.parentDeviceId(), ts);
+            return true;
         }
+        int changed = jdbcTemplate.update(
+                "UPDATE iot_devices SET online_status = FALSE, updated_at = NOW() WHERE device_id = ? AND online_status = TRUE",
+                ctx.deviceId()
+        );
+        if (changed > 0) {
+            jdbcTemplate.update("""
+                    INSERT INTO iot_event_logs (
+                        ts, tenant_id, project_id, product_key, device_key, event_id, event_level, payload
+                    ) VALUES (?, ?, ?, ?, ?, 'device_offline', 'WARN', ?::jsonb)
+                    """,
+                    ts, ctx.tenantId(), ctx.projectId(), ctx.productKey(), ctx.deviceKey(),
+                    toJsonSafe(Map.of("reason", status.reason()))
+            );
+            return true;
+        }
+        return false;
+    }
+
+    private void touchParentGateway(String parentDeviceId, Timestamp ts) {
+        if (parentDeviceId == null || parentDeviceId.isBlank()) {
+            return;
+        }
+        jdbcTemplate.update(
+                "UPDATE iot_devices SET online_status = TRUE, last_seen_at = ?, updated_at = NOW() WHERE device_id = ? AND enabled = TRUE",
+                ts, parentDeviceId
+        );
     }
 
     private ThingMessage.DeviceContext loadDeviceContext(String productKey, String deviceKey) {
-        List<ThingMessage.DeviceContext> list = jdbcTemplate.query("""
+        return loadDeviceContext(productKey, deviceKey, true);
+    }
+
+    private ThingMessage.DeviceContext loadDeviceContext(String productKey, String deviceKey, boolean enabledOnly) {
+        String sql = """
                 SELECT d.tenant_id, d.project_id, d.product_key, d.device_key, p.node_type, d.parent_device_id
                 FROM iot_devices d
                 JOIN iot_products p ON d.product_key = p.product_key
-                WHERE d.product_key = ? AND d.device_key = ? AND d.enabled = TRUE
-                """,
-                (rs, rowNum) -> new ThingMessage.DeviceContext(
-                        rs.getString("tenant_id"),
-                        rs.getString("project_id"),
-                        rs.getString("product_key"),
-                        rs.getString("device_key"),
-                        rs.getString("node_type"),
-                        rs.getString("parent_device_id")
-                ),
+                WHERE d.product_key = ? AND d.device_key = ?
+                """ + (enabledOnly ? " AND d.enabled = TRUE" : "");
+        List<ThingMessage.DeviceContext> list = jdbcTemplate.query(
+                sql,
+                deviceContextRowMapper(),
                 productKey, deviceKey
         );
         return list.isEmpty() ? null : list.get(0);
@@ -296,35 +358,34 @@ public class ThingEngineService {
 
         List<ThingMessage.DeviceContext> list = jdbcTemplate.query(
                 sql,
-                (rs, rowNum) -> new ThingMessage.DeviceContext(
-                        rs.getString("tenant_id"),
-                        rs.getString("project_id"),
-                        rs.getString("product_key"),
-                        rs.getString("device_key"),
-                        rs.getString("node_type"),
-                        rs.getString("parent_device_id")
-                ),
+                deviceContextRowMapper(),
                 args
         );
         return list.isEmpty() ? null : list.get(0);
     }
 
-    private List<ThingMessage.DeviceContext> loadSubDevices(String gatewayDeviceId) {
-        return jdbcTemplate.query("""
+    private List<ThingMessage.DeviceContext> loadSubDevices(String gatewayDeviceId, boolean enabledOnly) {
+        String sql = """
                 SELECT d.tenant_id, d.project_id, d.product_key, d.device_key, p.node_type, d.parent_device_id
                 FROM iot_devices d
                 JOIN iot_products p ON d.product_key = p.product_key
-                WHERE d.parent_device_id = ? AND d.enabled = TRUE
-                """,
-                (rs, rowNum) -> new ThingMessage.DeviceContext(
-                        rs.getString("tenant_id"),
-                        rs.getString("project_id"),
-                        rs.getString("product_key"),
-                        rs.getString("device_key"),
-                        rs.getString("node_type"),
-                        rs.getString("parent_device_id")
-                ),
+                WHERE d.parent_device_id = ?
+                """ + (enabledOnly ? " AND d.enabled = TRUE" : "");
+        return jdbcTemplate.query(
+                sql,
+                deviceContextRowMapper(),
                 gatewayDeviceId
+        );
+    }
+
+    private RowMapper<ThingMessage.DeviceContext> deviceContextRowMapper() {
+        return (rs, rowNum) -> new ThingMessage.DeviceContext(
+                rs.getString("tenant_id"),
+                rs.getString("project_id"),
+                rs.getString("product_key"),
+                rs.getString("device_key"),
+                rs.getString("node_type"),
+                rs.getString("parent_device_id")
         );
     }
 

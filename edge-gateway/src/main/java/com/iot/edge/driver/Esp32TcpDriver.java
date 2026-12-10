@@ -15,6 +15,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +32,7 @@ public class Esp32TcpDriver implements SouthboundDriver {
 
     private static final Logger log = LoggerFactory.getLogger(Esp32TcpDriver.class);
     private static final int MAX_CMD_BYTES = 768;
+    private static final int DATA_READ_TIMEOUT_MS = 90_000;
 
     private final EdgeConfig.SubDeviceConfig subConfig;
     private final CloudMqttProxy cloudProxy;
@@ -82,6 +84,7 @@ public class Esp32TcpDriver implements SouthboundDriver {
                         subConfig.host(), subConfig.dataPort(), subConfig.deviceKey());
                 socket.connect(new InetSocketAddress(subConfig.host(), subConfig.dataPort()), 5000);
                 socket.setKeepAlive(true);
+                socket.setSoTimeout(DATA_READ_TIMEOUT_MS);
                 cloudProxy.publishSubDeviceStatus(subConfig.productKey(), subConfig.deviceKey(), true, "tcp_8888_connected");
 
                 try (BufferedReader reader = new BufferedReader(
@@ -101,6 +104,9 @@ public class Esp32TcpDriver implements SouthboundDriver {
                         }
                     }
                 }
+            } catch (SocketTimeoutException te) {
+                log.warn("ESP32 {} data port read timed out after {}ms (device may have lost power)",
+                        subConfig.deviceKey(), DATA_READ_TIMEOUT_MS);
             } catch (Exception e) {
                 log.warn("ESP32 {} data connection error: {}", subConfig.deviceKey(), e.getMessage());
             }

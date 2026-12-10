@@ -15,6 +15,8 @@ public class MqttProperties {
     private String password = "backend_super_secret";
     private String shareGroup = "iot-backend";
     private long commandTimeoutMs = 5000L;
+    private long offlineTimeoutSeconds = 180L;
+    private long offlineCheckIntervalMs = 30000L;
 
     public boolean isEnabled() {
         return enabled;
@@ -78,5 +80,21 @@ public class MqttProperties {
 
     public void setCommandTimeoutMs(long commandTimeoutMs) {
         this.commandTimeoutMs = commandTimeoutMs;
+    }
+
+    public long getOfflineTimeoutSeconds() {
+        return offlineTimeoutSeconds;
+    }
+
+    public void setOfflineTimeoutSeconds(long offlineTimeoutSeconds) {
+        this.offlineTimeoutSeconds = offlineTimeoutSeconds;
+    }
+
+    public long getOfflineCheckIntervalMs() {
+        return offlineCheckIntervalMs;
+    }
+
+    public void setOfflineCheckIntervalMs(long offlineCheckIntervalMs) {
+        this.offlineCheckIntervalMs = offlineCheckIntervalMs;
     }
 }
