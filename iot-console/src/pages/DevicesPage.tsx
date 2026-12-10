@@ -111,6 +111,18 @@ export default function DevicesPage() {
     loadPage();
   }, [tenantId, projectId, loadPage]);
 
+  useEffect(() => {
+    if (!editingDev) return;
+    editForm.setFieldsValue({
+      device_id: editingDev.device_id,
+      project_id: editingDev.project_id,
+      name: editingDev.name || '',
+      parent_device_id: editingDev.parent_device_id || undefined,
+      enabled: editingDev.enabled !== false,
+      device_secret: ''
+    });
+  }, [editingDev, editForm]);
+
   const handleRegister = async () => {
     if (!hasPerm('device:write')) return message.error('当前身份缺少 device:write 权限');
     const vals = await regForm.validateFields();
@@ -334,15 +346,6 @@ export default function DevicesPage() {
                       icon={<EditOutlined />}
                       onClick={() => {
                         setEditingDev(r);
-                        editForm.resetFields();
-                        editForm.setFieldsValue({
-                          device_id: r.device_id,
-                          project_id: r.project_id,
-                          name: r.name || '',
-                          parent_device_id: r.parent_device_id || undefined,
-                          enabled: r.enabled !== false,
-                          device_secret: ''
-                        });
                       }}
                     >
                       编辑
@@ -421,28 +424,42 @@ export default function DevicesPage() {
           </Space>
         }
       >
-        <Form form={editForm} layout="vertical">
-          <Form.Item name="device_id" label="设备标识 (device_id)">
-            <Input disabled />
-          </Form.Item>
-          <Form.Item name="name" label="设备名称" rules={[{ required: true, message: '请输入设备名称' }]}>
-            <Input placeholder="例如：侦测站-东区1号" />
-          </Form.Item>
-          <Form.Item name="project_id" label="所属项目空间" rules={[{ required: true }]}>
-            <Select options={projects.map((p) => ({ value: p.project_id, label: p.name }))} />
-          </Form.Item>
-          {gateways.length > 0 && (
-            <Form.Item name="parent_device_id" label="所属边缘网关（可选）">
-              <Select allowClear options={gateways.map((g) => ({ value: g.device_id, label: `${g.name} (${g.device_id})` }))} />
+        {editingDev && (
+          <Form
+            key={editingDev.device_id}
+            form={editForm}
+            layout="vertical"
+            initialValues={{
+              device_id: editingDev.device_id,
+              project_id: editingDev.project_id,
+              name: editingDev.name || '',
+              parent_device_id: editingDev.parent_device_id || undefined,
+              enabled: editingDev.enabled !== false,
+              device_secret: ''
+            }}
+          >
+            <Form.Item name="device_id" label="设备标识 (device_id)">
+              <Input disabled />
             </Form.Item>
-          )}
-          <Form.Item name="device_secret" label="重置认证密钥（留空则保持原密钥不变）">
-            <Input.Password placeholder="如需重置一机一密密钥，在此输入新密钥" />
-          </Form.Item>
-          <Form.Item name="enabled" label="启用状态（禁用后 MQTT 登录鉴权将被拒绝）" valuePropName="checked">
-            <Switch checkedChildren="已启用" unCheckedChildren="已禁用" />
-          </Form.Item>
-        </Form>
+            <Form.Item name="name" label="设备名称" rules={[{ required: true, message: '请输入设备名称' }]}>
+              <Input placeholder="例如：侦测站-东区1号" />
+            </Form.Item>
+            <Form.Item name="project_id" label="所属项目空间" rules={[{ required: true }]}>
+              <Select options={projects.map((p) => ({ value: p.project_id, label: p.name }))} />
+            </Form.Item>
+            {gateways.length > 0 && (
+              <Form.Item name="parent_device_id" label="所属边缘网关（可选）">
+                <Select allowClear options={gateways.map((g) => ({ value: g.device_id, label: `${g.name} (${g.device_id})` }))} />
+              </Form.Item>
+            )}
+            <Form.Item name="device_secret" label="重置认证密钥（留空则保持原密钥不变）">
+              <Input.Password placeholder="如需重置一机一密密钥，在此输入新密钥" />
+            </Form.Item>
+            <Form.Item name="enabled" label="启用状态（禁用后 MQTT 登录鉴权将被拒绝）" valuePropName="checked">
+              <Switch checkedChildren="已启用" unCheckedChildren="已禁用" />
+            </Form.Item>
+          </Form>
+        )}
       </Drawer>
 
       {/* Single Register Modal */}

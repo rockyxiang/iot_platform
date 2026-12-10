@@ -31,6 +31,20 @@ export default function RbacPage() {
 
   useEffect(load, [tenantId]);
 
+  useEffect(() => {
+    if (!roleOpen) return;
+    roleForm.setFieldsValue(
+      editingRole
+        ? {
+            role_key: editingRole.role_key,
+            name: editingRole.name,
+            description: editingRole.description || '',
+            permissions: editingRole.permissions
+          }
+        : { role_key: '', name: '', description: '', permissions: ['log:read'] }
+    );
+  }, [roleOpen, editingRole, roleForm]);
+
   const handleAddUser = async () => {
     if (!hasPerm('rbac:manage')) return message.error('当前身份缺少 rbac:manage 权限');
     const v = await userForm.validateFields();
@@ -73,11 +87,6 @@ export default function RbacPage() {
   const openRoleModal = (role: RoleDto | null) => {
     if (!hasPerm('rbac:manage')) return message.error('当前身份缺少 rbac:manage 权限');
     setEditingRole(role);
-    roleForm.setFieldsValue(
-      role
-        ? { role_key: role.role_key, name: role.name, description: role.description, permissions: role.permissions }
-        : { role_key: '', name: '', description: '', permissions: ['log:read'] }
-    );
     setRoleOpen(true);
   };
 
@@ -247,17 +256,33 @@ export default function RbacPage() {
       </Modal>
 
       <Modal title={editingRole ? `配置角色 — ${editingRole.name}` : '新建角色'} open={roleOpen} onCancel={() => setRoleOpen(false)} onOk={handleSaveRole} destroyOnClose>
-        <Form form={roleForm} layout="vertical">
-          <Form.Item name="role_key" label="角色标识" rules={[{ required: true }]}><Input disabled={!!editingRole} /></Form.Item>
-          <Form.Item name="name" label="角色名称" rules={[{ required: true }]}><Input /></Form.Item>
-          <Form.Item name="description" label="角色描述"><Input /></Form.Item>
-          <Form.Item name="permissions" label="功能权限点">
-            <Checkbox.Group
-              style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}
-              options={PERMISSIONS_CATALOG.map((p) => ({ value: p.code, label: `${p.label} (${p.code})` }))}
-            />
-          </Form.Item>
-        </Form>
+        {roleOpen && (
+          <Form
+            key={editingRole?.role_key || 'create'}
+            form={roleForm}
+            layout="vertical"
+            initialValues={
+              editingRole
+                ? {
+                    role_key: editingRole.role_key,
+                    name: editingRole.name,
+                    description: editingRole.description || '',
+                    permissions: editingRole.permissions
+                  }
+                : { role_key: '', name: '', description: '', permissions: ['log:read'] }
+            }
+          >
+            <Form.Item name="role_key" label="角色标识" rules={[{ required: true }]}><Input disabled={!!editingRole} /></Form.Item>
+            <Form.Item name="name" label="角色名称" rules={[{ required: true }]}><Input /></Form.Item>
+            <Form.Item name="description" label="角色描述"><Input /></Form.Item>
+            <Form.Item name="permissions" label="功能权限点">
+              <Checkbox.Group
+                style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}
+                options={PERMISSIONS_CATALOG.map((p) => ({ value: p.code, label: `${p.label} (${p.code})` }))}
+              />
+            </Form.Item>
+          </Form>
+        )}
       </Modal>
     </Card>
   );

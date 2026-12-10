@@ -31,24 +31,34 @@ export default function ProductsPage() {
 
   useEffect(load, [tenantId]);
 
+  useEffect(() => {
+    if (!open) return;
+    form.setFieldsValue(
+      editingProduct
+        ? {
+            product_key: editingProduct.product_key,
+            name: editingProduct.name,
+            node_type: editingProduct.node_type,
+            description: editingProduct.description || ''
+          }
+        : {
+            product_key: '',
+            name: '',
+            node_type: 'DIRECT',
+            description: ''
+          }
+    );
+  }, [open, editingProduct, form]);
+
   const openCreate = () => {
     if (!hasPerm('product:write')) return message.error('当前身份缺少 product:write 权限');
     setEditingProduct(null);
-    form.resetFields();
-    form.setFieldsValue({ node_type: 'DIRECT' });
     setOpen(true);
   };
 
   const openEdit = (record: ProductItem) => {
     if (!hasPerm('product:write')) return message.error('当前身份缺少 product:write 权限');
     setEditingProduct(record);
-    form.resetFields();
-    form.setFieldsValue({
-      product_key: record.product_key,
-      name: record.name,
-      node_type: record.node_type,
-      description: record.description || ''
-    });
     setOpen(true);
   };
 
@@ -165,26 +175,42 @@ export default function ProductsPage() {
           </Space>
         }
       >
-        <Form form={form} layout="vertical" initialValues={{ node_type: 'DIRECT' }}>
-          <Form.Item name="product_key" label="Product Key" rules={[{ required: true }]}>
-            <Input placeholder="例如：radar_sensor_x1" disabled={!!editingProduct} />
-          </Form.Item>
-          <Form.Item name="name" label="产品名称" rules={[{ required: true }]}>
-            <Input placeholder="例如：低空相控阵雷达" />
-          </Form.Item>
-          <Form.Item name="node_type" label="节点类型" rules={[{ required: true }]}>
-            <Select
-              options={[
-                { value: 'DIRECT', label: 'DIRECT（直连 MQTT 设备）' },
-                { value: 'GATEWAY', label: 'GATEWAY（边缘计算网关）' },
-                { value: 'SUB_DEVICE', label: 'SUB_DEVICE（边缘网关子设备）' }
-              ]}
-            />
-          </Form.Item>
-          <Form.Item name="description" label="产品描述">
-            <Input.TextArea rows={3} placeholder="简要说明设备能力" />
-          </Form.Item>
-        </Form>
+        {open && (
+          <Form
+            key={editingProduct?.product_key || 'create'}
+            form={form}
+            layout="vertical"
+            initialValues={
+              editingProduct
+                ? {
+                    product_key: editingProduct.product_key,
+                    name: editingProduct.name,
+                    node_type: editingProduct.node_type,
+                    description: editingProduct.description || ''
+                  }
+                : { node_type: 'DIRECT' }
+            }
+          >
+            <Form.Item name="product_key" label="Product Key" rules={[{ required: true }]}>
+              <Input placeholder="例如：radar_sensor_x1" disabled={!!editingProduct} />
+            </Form.Item>
+            <Form.Item name="name" label="产品名称" rules={[{ required: true }]}>
+              <Input placeholder="例如：低空相控阵雷达" />
+            </Form.Item>
+            <Form.Item name="node_type" label="节点类型" rules={[{ required: true }]}>
+              <Select
+                options={[
+                  { value: 'DIRECT', label: 'DIRECT（直连 MQTT 设备）' },
+                  { value: 'GATEWAY', label: 'GATEWAY（边缘计算网关）' },
+                  { value: 'SUB_DEVICE', label: 'SUB_DEVICE（边缘网关子设备）' }
+                ]}
+              />
+            </Form.Item>
+            <Form.Item name="description" label="产品描述">
+              <Input.TextArea rows={3} placeholder="简要说明设备能力" />
+            </Form.Item>
+          </Form>
+        )}
       </Drawer>
     </Card>
   );
