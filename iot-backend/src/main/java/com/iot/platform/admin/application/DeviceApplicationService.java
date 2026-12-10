@@ -153,9 +153,10 @@ public class DeviceApplicationService {
     ) {
         String normalizedParent = (parentDeviceId != null && !parentDeviceId.isBlank()) ? parentDeviceId.trim() : null;
         String normalizedProject = (projectId != null && !projectId.isBlank()) ? projectId.trim() : null;
+        String normalizedName = (name != null && !name.isBlank()) ? name.trim() : null;
         boolean updated = deviceRepository.update(
                 tenantId, productKey, deviceKey, normalizedProject,
-                name != null ? name.trim() : "", normalizedParent, deviceSecret, enabled
+                normalizedName, normalizedParent, deviceSecret, enabled
         );
         if (!updated) {
             throw new NoSuchElementException("device_not_found: " + productKey + ":" + deviceKey);

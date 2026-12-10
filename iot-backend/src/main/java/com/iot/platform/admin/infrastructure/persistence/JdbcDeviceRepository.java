@@ -164,7 +164,7 @@ public class JdbcDeviceRepository implements DeviceRepository {
             updated = jdbcTemplate.update("""
                     UPDATE iot_devices
                     SET project_id = COALESCE(?, project_id),
-                        name = ?,
+                        name = COALESCE(?, name),
                         parent_device_id = ?,
                         device_secret = ?,
                         enabled = COALESCE(?, enabled),
@@ -175,7 +175,7 @@ public class JdbcDeviceRepository implements DeviceRepository {
             updated = jdbcTemplate.update("""
                     UPDATE iot_devices
                     SET project_id = COALESCE(?, project_id),
-                        name = ?,
+                        name = COALESCE(?, name),
                         parent_device_id = ?,
                         enabled = COALESCE(?, enabled),
                         updated_at = NOW()
